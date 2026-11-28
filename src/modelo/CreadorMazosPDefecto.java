@@ -61,17 +61,6 @@ public static ArrayList<Carta> mazoRayo() {
     agregar(mazo, InvestProfe::new, 2);
     return mazo;
 }
-public static void mostrarMazos(ArrayList<Carta> mazo1, ArrayList<Carta> mazo2, ArrayList<Carta> mazo3) {
-    System.out.println("----------------------------------------------------");
-    System.out.printf("%-15s %-15s %-15s%n", "Mazo Agua", "Mazo Fuego", "Mazo Rayo");
-    for (int i = 0; i < mazo1.size(); i++) {
-        System.out.printf("%-15s %-15s %-15s%n",
-                mazo1.get(i).getNombreCarta(),
-                mazo2.get(i).getNombreCarta(),
-                mazo3.get(i).getNombreCarta());
-    }
-    System.out.println("----------------------------------------------------");
-}
 public static String describirTodos() {
     String texto = "";
     texto += "MAZO AGUA\n";

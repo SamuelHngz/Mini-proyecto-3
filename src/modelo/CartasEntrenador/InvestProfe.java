@@ -22,11 +22,7 @@ public boolean ActivarCarta(Jugador jugador, Pokemon objetivo) {
         Carta robada = jugador.getMazo().remove(0);
         jugador.getMano().add(robada);
     }
-    System.out.println("Has robado 2 cartas del mazo.");
-    System.out.println("Cartas nuevas en la mano:");
-    for (Carta carta : jugador.getMano()) {
-        System.out.println("- " + carta.getNombreCarta());
-    }
+    mensaje = "Has robado 2 cartas del mazo.";
     return true;
 }
 }
