@@ -1,758 +1,577 @@
 package logica;
+
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
-import logica.CartasEntrenador.*;
+import logica.CartasEntrenador.CartaEntrenador;
 import logica.pokemones.Pokemon;
 import logica.pokemones.Evo.PokemonEvo;
-import logica.Carta;
 
-import java.util.Scanner;
-
+/**
+ * Reglas y estado de una partida entre dos jugadores.
+ *
+ * Esta clase es el modelo del juego: valida y ejecuta cada acción del turno
+ * (energía, banco, retirada, evolución, entrenadores, ataque y cambio de turno)
+ * y devuelve un {@link Resultado}. No lee datos del usuario ni usa ninguna
+ * clase de interfaz gráfica: la vista solo pregunta, muestra y llama a estos métodos.
+ */
 public class Juego {
 
-public void VerificarGanador(Jugador jugador1, Jugador jugador2) {
-    if (jugador1.getPuntos() >= 3) {
-        System.out.println(jugador1.getNombre() + " gana el juego con " + jugador1.getPuntos() + " puntos.");
-    } else if (jugador2.getPuntos() >= 3) {
-        System.out.println(jugador2.getNombre() + " gana el juego con " + jugador2.getPuntos() + " puntos.");
-    }
-}
+    public static final int PUNTOS_VICTORIA = 3;
+    /** Posición que devuelve {@link #posicionDe(Pokemon)} para el Pokémon activo. */
+    public static final int ACTIVO = -1;
+    /** Posición que devuelve {@link #posicionDe(Pokemon)} si el Pokémon no está en juego. */
+    public static final int NO_EN_JUEGO = -2;
 
+    private Jugador jugadorActual;
+    private Jugador jugadorRival;
+    private int turnoNumero = 1;
+    private boolean soporteUsadoEsteTurno = false;
+    private boolean yaAtacoEsteTurno = false;
+    private boolean terminada = false;
+    private Jugador ganador = null;
+    private String motivoFin = "";
 
-public void VerificarPuntos(Jugador atacante, Jugador defensor, Scanner scanner) {
-    Pokemon pokemonDefensor = defensor.getPokemonActivo();
-    if (pokemonDefensor != null && pokemonDefensor.getPs() <= 0) {
-        System.out.println(pokemonDefensor.getNombreCarta() + " ha sido derrotado.");
-        if (pokemonDefensor.isEX()) {
-            atacante.setPuntos(atacante.getPuntos() + 2);
-            System.out.println(atacante.getNombre() + " gana 2 puntos de premio por derrotar a un Pokémon EX.");
-        } else {
-            atacante.setPuntos(atacante.getPuntos() + 1);
-            System.out.println(atacante.getNombre() + " gana 1 punto de premio por derrotar a un Pokémon.");
+    public Juego(Jugador jugador1, Jugador jugador2) {
+        this.jugadorActual = jugador1;
+        this.jugadorRival = jugador2;
+        if (jugadorActual.getEnergy() < 1) {
+            jugadorActual.setEnergy(1);
         }
-        // Retirar el Pokémon derrotado del juego
-        defensor.setPokemonActivo(null);
-        boolean hayBancoDefensor = false;
-        for (Pokemon p : defensor.getBanco()) {
+    }
+
+    // ------------------------------------------------------------------
+    // Estado de la partida
+    // ------------------------------------------------------------------
+
+    public Jugador getJugadorActual() {
+        return jugadorActual;
+    }
+
+    public Jugador getJugadorRival() {
+        return jugadorRival;
+    }
+
+    public int getTurnoNumero() {
+        return turnoNumero;
+    }
+
+    public boolean isTerminada() {
+        return terminada;
+    }
+
+    public Jugador getGanador() {
+        return ganador;
+    }
+
+    public String getMotivoFin() {
+        return motivoFin;
+    }
+
+    // ------------------------------------------------------------------
+    // Consultas sobre el campo del jugador actual
+    // ------------------------------------------------------------------
+
+    /** Pokémon en juego del jugador actual: primero el activo y luego el banco. */
+    public List<Pokemon> pokemonEnJuego() {
+        return pokemonEnJuego(jugadorActual);
+    }
+
+    public static List<Pokemon> pokemonEnJuego(Jugador jugador) {
+        List<Pokemon> lista = new ArrayList<>();
+        if (jugador.getPokemonActivo() != null) {
+            lista.add(jugador.getPokemonActivo());
+        }
+        for (Pokemon p : jugador.getBanco()) {
             if (p != null) {
-                hayBancoDefensor = true;
+                lista.add(p);
             }
         }
-        if (hayBancoDefensor) {
-            int opc = ElegirOpcionBanco(defensor, scanner);
-            Pokemon nuevoActivo = defensor.getBanco()[opc - 1];
-            defensor.setBanco(null, opc - 1);
-            defensor.setPokemonActivo(nuevoActivo);
-            System.out.println(nuevoActivo.getNombreCarta() + " es ahora el Pokémon activo de " + defensor.getNombre() + ".");
+        return lista;
+    }
+
+    /** Devuelve ACTIVO, el índice del banco (0 o 1) o NO_EN_JUEGO, según el campo del jugador actual. */
+    public int posicionDe(Pokemon pokemon) {
+        return posicionEn(jugadorActual, pokemon);
+    }
+
+    /** Posición de un Pokémon en el campo de un jugador: ACTIVO, índice del banco o NO_EN_JUEGO. */
+    public static int posicionEn(Jugador jugador, Pokemon pokemon) {
+        if (pokemon == null) {
+            return NO_EN_JUEGO;
         }
-    } 
-
-
-}
-
-    public void atacar(Jugador atacante, Jugador defensor, Scanner scanner) {
-        Pokemon pokemonAtacante = atacante.getPokemonActivo();
-        Pokemon pokemonDefensor = defensor.getPokemonActivo();
-        
-        if (pokemonAtacante == null) {
-            System.out.println("No tienes un Pokémon activo para atacar.");
-            return;
+        if (pokemon == jugador.getPokemonActivo()) {
+            return ACTIVO;
         }
-
-        if (pokemonDefensor == null) {
-            System.out.println("El jugador defensor no tiene un Pokémon activo.");
-            return;
+        for (int i = 0; i < jugador.getBanco().length; i++) {
+            if (jugador.getBanco()[i] == pokemon) {
+                return i;
+            }
         }
+        return NO_EN_JUEGO;
+    }
 
-        ArrayList<Ataque> ataques = pokemonAtacante.getAtaques();
-        // verificar si el pokemon atacante es EX para desplegar el menu de 2 ataques y sino 1 solo ataque
-        if (pokemonAtacante.isEX()){
-            int opcion;
-        do{
-            System.out.println("Que ataque deseas usar?\n 1." +ataques.get(0).getNombre() + (ataques.get(1).getCosto() <= pokemonAtacante.getEnergiaAcumulada() ? "\n 2. "+ataques.get(1).getNombre() : ""));
-            opcion = scanner.nextInt();
-            switch (opcion) {
-                case 1:
-                    pokemonAtacante.atacar(0, pokemonDefensor);
-                    //////////////////////////////
-                    break;
-                case 2:
-                    pokemonAtacante.atacar(1, pokemonDefensor);
-                    ////////////////////////////
-                    break;
-                default:
-                    System.out.println("Opción inválida. Por favor, ingrese 1 o 2.");
-            }}while (opcion != 1 && opcion != 2);
-        }else{
-            pokemonAtacante.atacar(0, pokemonDefensor);
-            /////////////////
+    private static boolean hayBanco(Jugador jugador) {
+        for (Pokemon p : jugador.getBanco()) {
+            if (p != null) {
+                return true;
+            }
         }
-
-        
-    }
-
-public static int valorRandom( ArrayList<Carta> mazo){
-    Random rand = new Random(); 
-    int num = rand.nextInt(mazo.size()); 
-    return num;
-}
-
-////////////////////////////Crea Jugador/////////////////////////////
-
-public static Jugador crearJugador(int opc, String nombre, Scanner scanner) {
-    ArrayList<Carta> mazo = null;
-    TipoElementos tipoEnergia = null;
-    while (mazo == null) {
-        switch (opc) {
-            case 1: mazo = CreadorMazosPDefecto.mazoAgua(); tipoEnergia = TipoElementos.AGUA; break;
-            case 2: mazo = CreadorMazosPDefecto.mazoFuego(); tipoEnergia = TipoElementos.FUEGO; break;
-            case 3: mazo = CreadorMazosPDefecto.mazoRayo(); tipoEnergia = TipoElementos.ELECTRICO; break;
-            default:
-                System.out.println("Opción inválida. Ingrese de nuevo (1, 2 o 3):");
-                opc = scanner.nextInt();
-        }
-    }
-    ArrayList<Carta> mano = CrearManoInicial(mazo);
-    Jugador jugador = new Jugador(nombre, 0, mazo, mano, 0);
-    jugador.setTipoEnergia(tipoEnergia);
-    return jugador;
-}
-
-
-public static Pokemon elegirPokemonEnJuego(Jugador jugador, Scanner scanner) {
-    ArrayList<Pokemon> opciones = new ArrayList<>();
-    if (jugador.getPokemonActivo() != null) {
-        opciones.add(jugador.getPokemonActivo());
-    }
-    for (Pokemon p : jugador.getBanco()) {
-        if (p != null) {
-            opciones.add(p);
-        }
-    }
-    if (opciones.isEmpty()) {
-        System.out.println("No tienes Pokémon en juego.");
-        return null;
-    }
-    System.out.println("--------------------------------");
-    for (int i = 0; i < opciones.size(); i++) {
-        System.out.println((i + 1) + ". " + opciones.get(i).getNombreCarta());
-    }
-    System.out.println("--------------------------------");
-    System.out.println("Elige el Pokémon:");
-    int opcion = scanner.nextInt();
-    if (opcion < 1 || opcion > opciones.size()) {
-        System.out.println("Opción inválida.");
-        return null;
-    }
-    return opciones.get(opcion - 1);
-}
-
-
-public void iniciar() {
-    
-    Scanner scanner = new Scanner(System.in);
-    System.out.println("------------Pokemon TCG Univalle-------------");
-    System.out.println("Bienvenido al juego de cartas Pokemon TCG Univalle");
-    System.out.println("Ingrese el nombre del jugador 1:");
-        String nombreJugador1 = scanner.nextLine();
-        System.out.println("Ingrese el nombre del jugador 2:");
-        String nombreJugador2 = scanner.nextLine(); 
-        CreadorMazosPDefecto.mostrarMazos(
-        CreadorMazosPDefecto.mazoAgua(),
-        CreadorMazosPDefecto.mazoFuego(),
-        CreadorMazosPDefecto.mazoRayo());
-
-    System.out.println("Jugador: " + nombreJugador1 + ", elija su mazo (1, 2 o 3):");
-    int opcionMazoJugador1 = scanner.nextInt();
-    Jugador jugador1 = crearJugador(opcionMazoJugador1, nombreJugador1, scanner);
-
-    System.out.println("Jugador: " + nombreJugador2 + ", elija su mazo (1, 2 o 3):");
-    int opcionMazoJugador2 = scanner.nextInt();
-    Jugador jugador2 = crearJugador(opcionMazoJugador2, nombreJugador2, scanner);
-
-        mostrarMano(jugador1);
-        mostrarMano(jugador2);
-        colocarPokemonInicial(jugador1, scanner);
-        colocarPokemonInicial(jugador2, scanner);
-        
-        int turno = 0;
-do {  
-    boolean seHaEvolucionado = false;
-    System.out.println("--------------------------------------------------");
-    System.out.println("Turno: " + (turno + 1));
-    System.out.println("--------------------------------------------------");
-
-    Jugador actual = (turno % 2 == 0) ? jugador1 : jugador2;
-    Jugador rival = (turno % 2 == 0) ? jugador2 : jugador1;
-
-    if (turno >= 2) {
-        // se valida que el mazo no esté vacío antes de robar
-        if (!actual.getMazo().isEmpty()) {
-            actual.getMano().add(actual.getMazo().remove(0));
-            System.out.println(actual.getNombre() + " ha robado una carta: " + actual.getMano().get(actual.getMano().size() - 1).getNombreCarta());
-        } else {
-        System.out.println(actual.getNombre() + " no puede robar una carta, el mazo está vacío.");
-        System.out.println(actual.getNombre() + " no puede continuar el juego, el mazo está vacío.");
-        System.out.println(rival.getNombre() + " gana el juego.");
-        return;
-        }
-    }
-
-    if (actual.getEnergy() < 1) {
-        actual.setEnergy(1);
-    }
- 
-
-    System.out.println("RIVAL: (" + rival.getNombre() + ")");
-    mostrarDatos(rival);
-
-    System.out.println("TU CAMPO: (" + actual.getNombre() + ")");
-    mostrarDatos(actual);
-    System.out.println("--------------------------------------------------");
-
-    int accion = 0;
-    do {
-        if (actual.getPokemonActivo() == null) {
-          ReemplazarPokemonActivoConBanco(actual);
-        }
-        accion = mostrarAcciones(scanner);
-        switch (accion) {
-            case 1:
-                adjuntarEnergia(actual, scanner);
-                break;
-            case 2:
-                jugarCartaEntrenador(actual, scanner);
-                break;
-            case 3:
-                colocarPokemonBanco(actual, scanner);
-                break;
-            case 4:
-                retirarPokemonActivo(actual, scanner);
-                break;
-            case 5:///ATACAR
-                if (actual.getPokemonActivo() == null){
-                    System.out.println("No tienes un Pokémon activo para atacar.");
-                    accion = 0; // No termina el turno, permite elegir otra acción
-                }else if(actual.getPokemonActivo().getEnergiaAcumulada() < actual.getPokemonActivo().getAtaques().get(0).getCosto()){
-                    System.out.println("No tienes suficiente energía para atacar.");
-                    accion = 0; // No termina el turno, permite elegir otra acción
-                }else{
-                    atacar(actual, rival, scanner);
-                    VerificarPuntos(actual, rival, scanner);
-                    VerificarGanador(actual, rival);
-                }
-                break;
-            case 6:
-                System.out.println("Pasas el turno.");
-                break;
-            case 7:
-                mostrarMano(actual);
-                break;
-            case 8:
-                if (turno>1){
-<<<<<<< HEAD
-                    jugarCartaEvo(actual, scanner);
-                }
-                else{
-                    System.out.println("no puedes evolucionar cartas en tu primer turno");
-                }
-                break;
-=======
-                    if(!seHaEvolucionado){
-                    seHaEvolucionado=jugarCartaEvo(actual, scanner);
-                    }
-                    else{
-                        System.out.println("Ya has evolucionado una carta este turno");
-                    }
-
-                }
-                else{
-                    System.out.println("no puedes evolucionar cartas en tu primer turno");
-                }  
-
-                
->>>>>>> origin/main
-            default:
-                System.out.println("Acción inválida. Por favor, ingrese un número del 1 al 8.");
-        }
-    } while (accion != 5 && accion != 6);
-
-    resetearTurbo(actual);
-
-    turno++;
-} while (jugador1.getPuntos() < 3 && jugador2.getPuntos() < 3);
-}
-
-
-private static void resetearTurbo(Jugador jugador) {
-    if (jugador.getPokemonActivo() != null) {
-        jugador.getPokemonActivo().setTurboVelocidadUsada(false);
-        jugador.getPokemonActivo().setEvolucionBloqueada(false);
-    }
-    for (Pokemon p : jugador.getBanco()) {
-        if (p != null) {
-            p.setTurboVelocidadUsada(false);
-            p.setEvolucionBloqueada(false);
-        }
-    }
-}
-public boolean ReemplazarPokemonActivoConBanco(Jugador actual) {
-    Pokemon nuevoActivo = actual.getBanco()[0] != null ? actual.getBanco()[0] : actual.getBanco()[1];
-if (nuevoActivo != null) {
-    int posicion = (nuevoActivo == actual.getBanco()[0]) ? 0 : 1;
-    actual.setBanco(null, posicion);
-    actual.setPokemonActivo(nuevoActivo);
-    System.out.println("se ha colocado como activo a: "+ nuevoActivo.getNombreCarta()+ " y se eliminó del banco");
-    return true;}
-    else {
-        System.out.println("No hay Pokémon en el banco para reemplazar al activo, coloque uno.");
-        return false;}
-    }
-
-
-
-////////////////crea la mano inicial con al menos un pokemon//////////////////
-
-public static ArrayList<Carta> CrearManoInicial(ArrayList<Carta> mazo){
-    ArrayList<Carta> mano;
-    do {
-        mano = new ArrayList<>();
-        for (int i = 0; i < 5; i++) {
-            int num = valorRandom(mazo);
-            Carta c = mazo.get(num);
-            mano.add(c);
-            mazo.remove(num);
-        }
-        if (!tienePokemon(mano)) {
-            System.out.println("Mulligan");
-            mazo.addAll(mano);   
-        }
-    } while (!tienePokemon(mano));
-    return mano;
-}
-
-//////////////////verificar si tiene pokemon en la mano/////////////////////////////////////
-
-private static boolean tienePokemon(ArrayList<Carta> mano) {
-    for (Carta c : mano) {
-        if (c.getTipoCarta() == TipoCarta.POKEMON && !(c instanceof PokemonEvo)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-/////////////////mostrar mano del jugador///////////////////
-
-public static void mostrarMano(Jugador jugador) {
-    System.out.println("--------------------------------");
-    System.out.println("Mano del jugador: " + jugador.getNombre());
-    for (int i = 0; i < jugador.getMano().size(); i++) {
-        Carta carta = jugador.getMano().get(i);
-        System.out.println((i + 1) + ". " + carta.getNombreCarta());
-    }
-    System.out.println("--------------------------------");
-}
-
-////////////////////mostrar datos//////////////////////////
-
-public static void mostrarDatos(Jugador jugador) {
-    System.out.println("Pokemon activo: " + (jugador.getPokemonActivo() != null ? jugador.getPokemonActivo().getNombreCarta() + " PS. " + jugador.getPokemonActivo().getPs() : "Ninguno"));
-    System.out.println("Energia adjunta al pokemon activo: " + (jugador.getPokemonActivo() != null ? jugador.getPokemonActivo().getEnergiaAcumulada() : 0));
-    mostrarBanco(jugador);
-    System.out.println("Puntos de premio: " + jugador.getPuntos()+"/3");
-        }
-
-/////////////////mostrar el banco////////////////////////////
-
-public static void mostrarBanco(Jugador jugador) {
-    boolean vacio = true;
-    for (int i = 0; i < jugador.getBanco().length; i++) {
-        if (jugador.getBanco()[i] != null) {
-            vacio = false;
-            break;
-        }
-    }
-    if (vacio) {
-        System.out.println("El banco del jugador " + jugador.getNombre() + " está vacío.");
-        return;
-    }
-    System.out.println("Banco del jugador: " + jugador.getNombre());
-    for (int i = 0; i < jugador.getBanco().length; i++) {
-        if (jugador.getBanco()[i] != null) {
-            System.out.println( i+1+"."+ jugador.getBanco()[i].getNombreCarta());
-        }
-    }
-}
-public boolean jugarCartaEvo(Jugador jugador, Scanner scanner){
-    int opcion = escogerCartaEvo(jugador, scanner);
-<<<<<<< HEAD
-    if (opcion == 0){
         return false;
     }
-=======
->>>>>>> origin/main
-    boolean hayEvoEnMazo=false;
-    PokemonEvo PokemonEvoJugar = (PokemonEvo)jugador.getMano().get(opcion-1);
-    ArrayList<Pokemon>opciones = obtenerPokInteractuables(jugador);
-    if (opciones==null){
-        System.out.println("no tienes pokemones disponibles para evolucionar");
-        return false;
-    }
-    System.out.println("Escoja un pokemon objetivo para evolucionar");
-<<<<<<< HEAD
-    for(int i = 0; i<opciones.size();i++){
-        if (PokemonEvoJugar.puedeEvolucionarSobre(opciones.get(i)) && !opciones.get(i).isEvolucionBloqueada()){
-            System.out.println((i+1) + ". " + opciones.get(i).getNombreCarta());
-            hayEvoEnMazo = true;
+
+    // ------------------------------------------------------------------
+    // Adjuntar energía
+    // ------------------------------------------------------------------
+
+    public Resultado verificarAdjuntarEnergia() {
+        if (jugadorActual.getEnergy() < 1) {
+            return Resultado.error("Ya usaste tu energía de este turno.");
         }
-=======
-    for(int i = 0; i<obtenerPokInteractuables(jugador).size();i++){
-        if (PokemonEvoJugar.getEvolucionaDe()==opciones.get(i).getNombreCarta()){
-            System.out.println((i+1) + opciones.get(i).getNombreCarta());
-            hayEvoEnMazo = true;
-                    }    
->>>>>>> origin/main
+        if (pokemonEnJuego().isEmpty()) {
+            return Resultado.error("No tienes Pokémon en el campo para adjuntar energía.");
+        }
+        return Resultado.ok("");
     }
-    if (!hayEvoEnMazo){
-        System.out.println("No tienes donde jugar esa carta evo");
-        return false;
+
+    public Resultado adjuntarEnergia(Pokemon destino) {
+        Resultado v = verificarAdjuntarEnergia();
+        if (!v.isExito()) {
+            return v;
+        }
+        if (posicionDe(destino) == NO_EN_JUEGO) {
+            return Resultado.error("Ese Pokémon no está en tu campo.");
+        }
+        destino.setEnergiaAcumulada(destino.getEnergiaAcumulada() + 1);
+        jugadorActual.setEnergy(jugadorActual.getEnergy() - 1);
+        return Resultado.ok(jugadorActual.getNombre() + " adjuntó 1 energía a " + destino.getNombreCarta() + ".");
     }
-    int opcionJugador = scanner.nextInt();
-    if (opcionJugador<1 || opcionJugador >opciones.size() ){
-        System.out.println("Opción inválida");
-<<<<<<< HEAD
-        return jugarCartaEvo(jugador, scanner);
+
+    // ------------------------------------------------------------------
+    // Poner Pokémon en el campo (activo o banco)
+    // ------------------------------------------------------------------
+
+    public Resultado ponerEnBanco(Carta carta) {
+        if (carta == null) {
+            return Resultado.error("Primero selecciona una carta de tu mano.");
+        }
+        if (!(carta instanceof Pokemon) || (carta instanceof PokemonEvo)) {
+            return Resultado.error("Solo puedes bajar Pokémon básicos al campo.");
+        }
+        if (!jugadorActual.getMano().contains(carta)) {
+            return Resultado.error("Esa carta no está en tu mano.");
+        }
+        Pokemon pokemon = (Pokemon) carta;
+
+        if (jugadorActual.getPokemonActivo() == null) {
+            jugadorActual.setPokemonActivo(pokemon);
+            jugadorActual.getMano().remove(carta);
+            pokemon.setEvolucionBloqueada(true); // entró en juego este turno
+            return Resultado.ok(jugadorActual.getNombre() + " colocó a " + pokemon.getNombreCarta() + " como Activo.");
+        }
+
+        for (int i = 0; i < jugadorActual.getBanco().length; i++) {
+            if (jugadorActual.getBanco()[i] == null) {
+                jugadorActual.setBanco(pokemon, i);
+                jugadorActual.getMano().remove(carta);
+                pokemon.setEvolucionBloqueada(true); // entró en juego este turno
+                return Resultado.ok(jugadorActual.getNombre() + " puso a " + pokemon.getNombreCarta()
+                        + " en Banco " + (i + 1) + ".");
+            }
+        }
+        return Resultado.error("Tu banco ya está lleno (máximo 2 Pokémon).");
     }
-    Pokemon objetivo = opciones.get(opcionJugador-1);
-    if (PokemonEvoJugar.puedeEvolucionarSobre(objetivo) && !objetivo.isEvolucionBloqueada()){
-        int danioAcum = objetivo.getDanioAcumulado();
-        PokemonEvoJugar.setPs(PokemonEvoJugar.getPs()-danioAcum);
-        PokemonEvoJugar.setDanioAcumulado(danioAcum);
-        PokemonEvoJugar.setEnergiaAcumulada(objetivo.getEnergiaAcumulada());
-        PokemonEvoJugar.setEvolucionBloqueada(true);
-        if (objetivo == jugador.getPokemonActivo()){
-            jugador.setPokemonActivo(PokemonEvoJugar);
-        }else{
-            for (int i = 0; i < jugador.getBanco().length; i++){
-                if (jugador.getBanco()[i] == objetivo){
-                    jugador.setBanco(PokemonEvoJugar, i);
+
+    // ------------------------------------------------------------------
+    // Retirar al Pokémon activo
+    // ------------------------------------------------------------------
+
+    /** Comprueba (sin modificar nada) si se puede retirar al Pokémon activo. */
+    public Resultado verificarRetirada() {
+        Pokemon activo = jugadorActual.getPokemonActivo();
+        if (activo == null) {
+            return Resultado.error("No tienes un Pokémon Activo para retirar.");
+        }
+        if (!hayBanco(jugadorActual)) {
+            return Resultado.error("No tienes Pokémon en el banco para reemplazar al Activo.");
+        }
+        int costo = activo.getCostoRetirada();
+        if (activo.getEnergiaAcumulada() < costo) {
+            return Resultado.error("Energía insuficiente para retirar a " + activo.getNombreCarta()
+                    + " (requiere " + costo + " de energía).");
+        }
+        return Resultado.ok("");
+    }
+
+    /** Retira al activo y pone en su lugar al Pokémon del banco indicado (0 o 1). */
+    public Resultado retirarActivo(int posicionBanco) {
+        Resultado v = verificarRetirada();
+        if (!v.isExito()) {
+            return v;
+        }
+        if (posicionBanco < 0 || posicionBanco >= jugadorActual.getBanco().length
+                || jugadorActual.getBanco()[posicionBanco] == null) {
+            return Resultado.error("Ese lugar del banco está vacío.");
+        }
+        Pokemon activo = jugadorActual.getPokemonActivo();
+        if (!activo.PuedeRetirada()) { // descuenta la energía del costo de retirada
+            return Resultado.error("No tienes energía suficiente para retirar a " + activo.getNombreCarta() + ".");
+        }
+        Pokemon nuevoActivo = activo.retirar(jugadorActual, posicionBanco + 1, activo);
+        jugadorActual.setPokemonActivo(nuevoActivo);
+        return Resultado.ok(jugadorActual.getNombre() + " retiró a " + activo.getNombreCarta()
+                + " y envió a " + nuevoActivo.getNombreCarta() + " como Activo.");
+    }
+
+    // ------------------------------------------------------------------
+    // Evolución
+    // ------------------------------------------------------------------
+
+    /** Pokémon en juego del jugador actual sobre los que se puede colocar la carta de evolución. */
+    public List<Pokemon> objetivosDeEvolucion(Carta carta) {
+        List<Pokemon> objetivos = new ArrayList<>();
+        if (carta instanceof PokemonEvo) {
+            PokemonEvo evo = (PokemonEvo) carta;
+            for (Pokemon p : pokemonEnJuego()) {
+                if (evo.puedeEvolucionarSobre(p)) {
+                    objetivos.add(p);
                 }
             }
         }
-        System.out.println(objetivo.getNombreCarta()+ " evolucionó a "+ PokemonEvoJugar.getNombreCarta());
-=======
-        jugarCartaEvo(jugador, scanner);
-    }
-    if (PokemonEvoJugar.puedeEvolucionarSobre(opciones.get(opcionJugador-1))){
-        int danioAcum = opciones.get(opcionJugador-1).getDanioAcumulado();
-        PokemonEvoJugar.setPs(PokemonEvoJugar.getPs()-danioAcum);
-        opciones.set(opcionJugador-1, PokemonEvoJugar);
-        System.out.println(opciones.get(opcionJugador-1).getNombreCarta()+ "evolucionó a "+ PokemonEvoJugar.getNombreCarta());
->>>>>>> origin/main
-        jugador.getMano().remove(PokemonEvoJugar);
-        return true;
-
-    }else{
-    System.out.println("No es una opción válida, ingrese 1 para escoger de nuevo o cualquier otra tecla para salir del proceso de evolucion");
-    int opc = scanner.nextInt();
-    if(opc == 1){
-        return jugarCartaEvo(jugador, scanner);
-    }
-    else{
-        return false;
-    } }
-    
-    
-
-}
-public int escogerCartaEvo(Jugador jugador, Scanner scanner){
-
-    boolean hayEvo = false;
-    int opc;
-    
-    System.out.println("--------------------------------");
-    System.out.println("Mano del jugador: " + jugador.getNombre());
-    for (int i = 0; i < jugador.getMano().size(); i++) {
-<<<<<<< HEAD
-        Carta carta = jugador.getMano().get(i);
-=======
-        Pokemon carta = (Pokemon)jugador.getMano().get(i);
->>>>>>> origin/main
-        if (carta instanceof PokemonEvo){
-            System.out.println((i + 1) + ". " + carta.getNombreCarta());
-            hayEvo = true;
-        } 
-    }
-    if (hayEvo==false){
-        System.out.println("No tienes Pokemones evolucionados en tu mano");
-        return 0;
-    }   
-    System.out.println("Ingrese el número de la carta que deseas usar para evolucionar");
-    opc = scanner.nextInt();
-    if (opc<1 || opc>jugador.getMano().size()){
-<<<<<<< HEAD
-        System.out.println("opción inválida, escoja de nuevo");
-=======
-        System.out.println("opción inválidan esocja de nuevo");
->>>>>>> origin/main
-        return escogerCartaEvo(jugador, scanner);
-    }
-    if (!(jugador.getMano().get(opc-1) instanceof PokemonEvo)) {
-        System.out.println("La carta seleccionada no es evo, escoja de nuevo");
-        return escogerCartaEvo(jugador, scanner);
+        return objetivos;
     }
 
-    
-
-
-    System.out.println("--------------------------------");
-
-    return opc;
-}
-
-////////////////muestra acciones//////////////////////////
-
-public static int mostrarAcciones(Scanner scanner) {
-    int accion;
-    do {
-        System.out.println("¿Qué deseas hacer?");
-        System.out.println("1. Adjuntar energía de zona");
-        System.out.println("2. Jugar carta de entrenador");
-        System.out.println("3. Colocar Pokémon en banco");
-        System.out.println("4. Retirar Pokémon activo");
-        System.out.println("5. Atacar");
-        System.out.println("6. Pasar turno");
-        System.out.println("7. Mostrar mano");
-        System.out.println("8. Evolucionar Pokemon");
-        System.out.println("Ingrese el número de la acción que desea realizar:");
-        System.out.println("--------------------------------------------------\n");
-        accion = scanner.nextInt();
-        // CAMBIO: el límite era 6 y la opción 7 nunca llegaba al switch
-        if (accion < 1 || accion > 8) {
-            System.out.println("Acción inválida. Por favor, ingrese un número del 1 al 8.");
+    /** Comprueba (sin modificar nada) si se puede intentar evolucionar con esa carta. */
+    public Resultado verificarEvolucion(Carta carta) {
+        if (carta == null) {
+            return Resultado.error("Primero selecciona una carta de Evolución de tu mano.");
         }
-    } while (accion < 1 || accion > 8);
-    return accion;
-}
-
-/////////////////////////elige el pokemon de la mano//////////////////////////////
-
-public static Pokemon elegirPokemonDeMano(Jugador jugador, Scanner scanner) {
-    ArrayList<Integer> posiciones = new ArrayList<>();
-    for (int i = 0; i < jugador.getMano().size(); i++) {
-        Carta c = jugador.getMano().get(i);
-        if (c.getTipoCarta() == TipoCarta.POKEMON && !(c instanceof PokemonEvo)) {
-            posiciones.add(i);
-            System.out.println(posiciones.size() + ". " + c.getNombreCarta());
+        if (!(carta instanceof PokemonEvo)) {
+            return Resultado.error("La carta seleccionada no es una Evolución.");
         }
-    }
-    if (posiciones.isEmpty()) {
-        System.out.println("No tienes Pokémon en la mano.");
-        return null;
-    }
-    System.out.println("Elige el Pokémon:");
-    int opcion = scanner.nextInt();
-    if (opcion < 1 || opcion > posiciones.size()) {
-        System.out.println("Opción inválida.");
-        return null;
-    }
-    int indiceEnMano = posiciones.get(opcion - 1);
-    Pokemon elegido = (Pokemon) jugador.getMano().get(indiceEnMano);
-    elegido.setEvolucionBloqueada(true);
-    jugador.getMano().remove(indiceEnMano);
-    return elegido;
-}
-
-///////////////////colocar pokemon en el banco/////////////////////////////////////
-
-public static void colocarPokemonBanco(Jugador jugador, Scanner scanner) {
-    int espacio = -1;
-    if(tienePokemon(jugador.getMano())){
-
-    
-    for (int i = 0; i < jugador.getBanco().length; i++) {
-        if (jugador.getBanco()[i] == null) {
-            espacio = i;
-            break;
+        if (turnoNumero <= 2) {
+            return Resultado.error("No puedes evolucionar en tu primer turno.");
         }
-    }
-    if (espacio == -1) {
-        System.out.println("El banco está lleno.");
-        return;
-    }
-    Pokemon elegido = elegirPokemonDeMano(jugador, scanner);
-    if (elegido != null) {
-        jugador.getBanco()[espacio] = elegido;
-        System.out.println(elegido.getNombreCarta() + " fue colocado en el banco.");
-    }
-}
-else{
-    System.out.println("no tienes pokemones disponibles");
-}
-}
-
-//////////////////////////////colocar pokemon inicial////////////////////////////////////
-
-public static void colocarPokemonInicial(Jugador jugador, Scanner scanner) {
-    System.out.println(jugador.getNombre() + ", elige tu Pokémon activo:");
-    Pokemon elegido = null;
-    while (elegido == null) {
-        elegido = elegirPokemonDeMano(jugador, scanner);
-    }
-    jugador.setPokemonActivo(elegido);
-    System.out.println(elegido.getNombreCarta() + " es tu Pokémon activo.");
-
-    for (int i = 0; i < jugador.getBanco().length; i++) {
-        System.out.println("¿Quieres colocar un Pokémon en el banco? (1 = sí, 2 = no)");
-        if (scanner.nextInt() != 1) {
-            break;
+        PokemonEvo evo = (PokemonEvo) carta;
+        if (objetivosDeEvolucion(carta).isEmpty()) {
+            return Resultado.error("No tienes a " + evo.getEvolucionaDe() + " en el campo para evolucionarlo a "
+                    + evo.getNombreCarta() + ".");
         }
-        colocarPokemonBanco(jugador, scanner);
-    }
-}
-
-//////////////////retirar pokemon activo/////////////////////////
-
-public static void retirarPokemonActivo(Jugador jugador, Scanner scanner) {
-    Pokemon activo = jugador.getPokemonActivo();
-    if (activo == null) {
-        System.out.println("No tienes Pokémon activo.");
-        return;
+        return Resultado.ok("");
     }
 
-
-    boolean hayBanco = false;
-    for (int i = 0; i < jugador.getBanco().length; i++) {
-        if (jugador.getBanco()[i] != null) {
-            hayBanco = true;
+    public Resultado evolucionar(Carta carta, Pokemon objetivo) {
+        Resultado v = verificarEvolucion(carta);
+        if (!v.isExito()) {
+            return v;
+        }
+        if (!jugadorActual.getMano().contains(carta)) {
+            return Resultado.error("Esa carta no está en tu mano.");
+        }
+        PokemonEvo evo = (PokemonEvo) carta;
+        int posicion = posicionDe(objetivo);
+        if (posicion == NO_EN_JUEGO) {
+            return Resultado.error("Ese Pokémon no está en tu campo.");
+        }
+        if (!evo.puedeEvolucionarSobre(objetivo)) {
+            return Resultado.error(evo.getNombreCarta() + " no puede evolucionar a partir de "
+                    + objetivo.getNombreCarta() + ".");
+        }
+        if (objetivo.isEvolucionBloqueada()) {
+            return Resultado.error(objetivo.getNombreCarta() + " no puede evolucionar en este turno "
+                    + "(entró en juego o ya evolucionó este turno).");
         }
 
-    
-    }
-    if (!hayBanco) {
-        System.out.println("No tienes Pokémon en el banco para reemplazarlo.");
-        return;
-    }
-
-    if(activo.PuedeRetirada()){
-        int opc=ElegirOpcionBanco(jugador, scanner);
-        Pokemon nuevoActivo=jugador.getPokemonActivo().retirar(jugador,opc,activo);
-        
-        jugador.setPokemonActivo(null);
-        jugador.setPokemonActivo(nuevoActivo);
-
-        System.out.println(nuevoActivo.getNombreCarta() + " es ahora tu Pokémon activo.");
+        evo.heredarEstadoDe(objetivo); // conserva energía y daño; PS = PS de la evolución - daño
+        if (posicion == ACTIVO) {
+            jugadorActual.setPokemonActivo(evo);
         } else {
-            System.out.println("No tienes energía suficiente para retirar a " + activo.getNombreCarta() + ".");
-}
+            jugadorActual.setBanco(evo, posicion);
+        }
+        jugadorActual.getMano().remove(carta);
+        return Resultado.ok(jugadorActual.getNombre() + " evolucionó a " + objetivo.getNombreCarta()
+                + " en " + evo.getNombreCarta() + ".");
     }
 
+    // ------------------------------------------------------------------
+    // Cartas de entrenador
+    // ------------------------------------------------------------------
 
-//////////////////////////////////////////////////
-
-public static  int ElegirOpcionBanco(Jugador jugador, Scanner x){
-    
-    System.out.println("Elige el Pokémon del banco que pasará a activo:");
-
-    mostrarBanco(jugador);
-
-    int opcion = x.nextInt();
-
-    if (opcion < 1 || opcion > jugador.getBanco().length || jugador.getBanco()[opcion - 1] == null) {
-        System.out.println("Opción inválida.");
-        return ElegirOpcionBanco(jugador, x);
+    public boolean requiereObjetivo(Carta carta) {
+        return carta instanceof CartaEntrenador && ((CartaEntrenador) carta).requiereObjetivo();
     }
 
-    return opcion;
-
+    public String getAvisoObjetivo(Carta carta) {
+        return carta instanceof CartaEntrenador ? ((CartaEntrenador) carta).getAvisoObjetivo() : "";
     }
 
+    /** Comprueba (sin modificar nada) si se puede jugar esa carta de entrenador. */
+    public Resultado verificarEntrenador(Carta carta) {
+        if (carta == null) {
+            return Resultado.error("Primero selecciona una carta de Entrenador de tu mano.");
+        }
+        if (!(carta instanceof CartaEntrenador)) {
+            return Resultado.error("La carta seleccionada no es una carta de Entrenador.");
+        }
+        CartaEntrenador entrenador = (CartaEntrenador) carta;
+        if (entrenador.isSupport() && soporteUsadoEsteTurno) {
+            return Resultado.error("Ya jugaste una carta de Partidario en este turno.");
+        }
+        if (entrenador.requiereObjetivo() && pokemonEnJuego().isEmpty()) {
+            return Resultado.error("No tienes Pokémon en juego para aplicar esta carta.");
+        }
+        return Resultado.ok("");
+    }
 
-public static void jugarCartaEntrenador(Jugador jugador, Scanner scanner) {
-    boolean hayEntrenador = false;
-    System.out.println("Seleccione la carta de entrenador que desea jugar:");
-    for (int i = 0; i < jugador.getMano().size(); i++) {
-        Carta carta = jugador.getMano().get(i);
-        if (carta.getTipoCarta() == TipoCarta.ENTRENADOR) {
-            System.out.println((i + 1) + ". " + carta.getNombreCarta());
-            hayEntrenador = true;
+    public Resultado jugarEntrenador(Carta carta, Pokemon objetivo) {
+        Resultado v = verificarEntrenador(carta);
+        if (!v.isExito()) {
+            return v;
+        }
+        if (!jugadorActual.getMano().contains(carta)) {
+            return Resultado.error("Esa carta no está en tu mano.");
+        }
+        CartaEntrenador entrenador = (CartaEntrenador) carta;
+        if (entrenador.requiereObjetivo() && posicionDe(objetivo) == NO_EN_JUEGO) {
+            return Resultado.error("Debes elegir un Pokémon de tu campo como objetivo.");
+        }
+        if (!entrenador.ActivarCarta(jugadorActual, objetivo)) {
+            return Resultado.error("No se pudo activar la carta en este momento.");
+        }
+        if (entrenador.isSupport()) {
+            soporteUsadoEsteTurno = true;
+        }
+        jugadorActual.getMano().remove(carta);
+        return Resultado.ok(jugadorActual.getNombre() + " jugó " + entrenador.getNombreCarta()
+                + (objetivo != null ? " en " + objetivo.getNombreCarta() : "") + ".");
+    }
+
+    // ------------------------------------------------------------------
+    // Ataque
+    // ------------------------------------------------------------------
+
+    /** Comprueba (sin modificar nada) si el Pokémon activo puede atacar. */
+    public Resultado verificarAtaque() {
+        if (terminada) {
+            return Resultado.error("La partida ya terminó.");
+        }
+        Pokemon atacante = jugadorActual.getPokemonActivo();
+        Pokemon defensor = jugadorRival.getPokemonActivo();
+        if (atacante == null) {
+            return Resultado.error("No tienes un Pokémon Activo para atacar.");
+        }
+        if (defensor == null) {
+            return Resultado.error("El rival no tiene un Pokémon Activo.");
+        }
+        if (yaAtacoEsteTurno) {
+            return Resultado.error("Ya atacaste en este turno. Pasa el turno.");
+        }
+        Ataque primero = atacante.getAtaques().get(0);
+        if (atacante.getEnergiaAcumulada() < primero.getCosto()) {
+            return Resultado.error("No tienes suficiente energía para atacar (necesitas " + primero.getCosto() + ").");
+        }
+        return Resultado.ok("");
+    }
+
+    /** Ataques que el Pokémon activo puede usar ahora (el segundo solo si es EX y alcanza la energía). */
+    public List<Ataque> ataquesDisponibles() {
+        List<Ataque> disponibles = new ArrayList<>();
+        Pokemon atacante = jugadorActual.getPokemonActivo();
+        if (atacante == null) {
+            return disponibles;
+        }
+        ArrayList<Ataque> ataques = atacante.getAtaques();
+        if (!ataques.isEmpty() && ataques.get(0).getCosto() <= atacante.getEnergiaAcumulada()) {
+            disponibles.add(ataques.get(0));
+            if (atacante.isEX() && ataques.size() > 1 && ataques.get(1).getCosto() <= atacante.getEnergiaAcumulada()) {
+                disponibles.add(ataques.get(1));
+            }
+        }
+        return disponibles;
+    }
+
+    public Resultado atacar(int indiceAtaque) {
+        Resultado v = verificarAtaque();
+        if (!v.isExito()) {
+            return v;
+        }
+        if (indiceAtaque < 0 || indiceAtaque >= ataquesDisponibles().size()) {
+            return Resultado.error("Ese ataque no está disponible.");
+        }
+        Pokemon atacante = jugadorActual.getPokemonActivo();
+        Pokemon defensor = jugadorRival.getPokemonActivo();
+        Ataque ataque = atacante.getAtaques().get(indiceAtaque);
+
+        atacante.atacar(indiceAtaque, defensor);
+        yaAtacoEsteTurno = true;
+
+        StringBuilder log = new StringBuilder();
+        log.append(atacante.getNombreCarta()).append(" usó ").append(ataque.getNombre())
+                .append(" contra ").append(defensor.getNombreCarta()).append(".");
+
+        if (defensor.getPs() <= 0) {
+            log.append("\n¡").append(defensor.getNombreCarta()).append(" ha sido derrotado!");
+            if (defensor.isEX()) {
+                jugadorActual.setPuntos(jugadorActual.getPuntos() + 2);
+                log.append("\n").append(jugadorActual.getNombre()).append(" gana 2 puntos por derrotar a un Pokémon EX.");
+            } else {
+                jugadorActual.setPuntos(jugadorActual.getPuntos() + 1);
+                log.append("\n").append(jugadorActual.getNombre()).append(" gana 1 punto.");
+            }
+            jugadorRival.setPokemonActivo(null);
+
+            if (jugadorActual.getPuntos() >= PUNTOS_VICTORIA) {
+                terminar(jugadorActual, "¡" + jugadorActual.getNombre() + " gana el juego con "
+                        + jugadorActual.getPuntos() + " puntos!");
+            } else if (!hayBanco(jugadorRival)) {
+                terminar(jugadorActual, jugadorRival.getNombre() + " se quedó sin Pokémon en juego.\n¡"
+                        + jugadorActual.getNombre() + " gana la partida!");
+            }
+        }
+        return Resultado.ok(log.toString());
+    }
+
+    /** True si el rival perdió a su activo y debe elegir uno nuevo de su banco. */
+    public boolean rivalDebeReemplazarActivo() {
+        return !terminada && jugadorRival.getPokemonActivo() == null && hayBanco(jugadorRival);
+    }
+
+    /** El rival (que perdió a su activo) sube al Pokémon del banco indicado (0 o 1). */
+    public Resultado reemplazarActivoRival(int posicionBanco) {
+        if (!rivalDebeReemplazarActivo()) {
+            return Resultado.error("El rival no necesita reemplazar a su Pokémon Activo.");
+        }
+        if (posicionBanco < 0 || posicionBanco >= jugadorRival.getBanco().length
+                || jugadorRival.getBanco()[posicionBanco] == null) {
+            return Resultado.error("Ese lugar del banco está vacío.");
+        }
+        Pokemon nuevoActivo = jugadorRival.getBanco()[posicionBanco];
+        jugadorRival.setBanco(null, posicionBanco);
+        jugadorRival.setPokemonActivo(nuevoActivo);
+        return Resultado.ok(nuevoActivo.getNombreCarta() + " pasa a ser el Activo de " + jugadorRival.getNombre() + ".");
+    }
+
+    // ------------------------------------------------------------------
+    // Cambio de turno
+    // ------------------------------------------------------------------
+
+    public Resultado pasarTurno() {
+        if (terminada) {
+            return Resultado.error("La partida ya terminó.");
+        }
+        if (jugadorActual.getPokemonActivo() == null) {
+            return Resultado.error("Debes colocar un Pokémon Activo antes de pasar el turno.");
+        }
+
+        soporteUsadoEsteTurno = false;
+        yaAtacoEsteTurno = false;
+        resetearTurbo(jugadorActual);
+
+        Jugador temp = jugadorActual;
+        jugadorActual = jugadorRival;
+        jugadorRival = temp;
+        turnoNumero++;
+
+        StringBuilder log = new StringBuilder();
+        log.append("----------------------------------\n");
+        log.append("Turno ").append(turnoNumero).append(": juega ").append(jugadorActual.getNombre());
+
+        if (turnoNumero >= 3) {
+            if (!jugadorActual.getMazo().isEmpty()) {
+                Carta robada = jugadorActual.getMazo().remove(0);
+                jugadorActual.getMano().add(robada);
+                log.append("\n").append(jugadorActual.getNombre()).append(" robó: ").append(robada.getNombreCarta());
+            } else {
+                terminar(jugadorRival, jugadorActual.getNombre() + " se quedó sin cartas en el mazo.\n¡"
+                        + jugadorRival.getNombre() + " gana la partida!");
+                return Resultado.ok(log.toString());
+            }
+        }
+
+        if (jugadorActual.getEnergy() < 1) {
+            jugadorActual.setEnergy(1);
+        }
+        return Resultado.ok(log.toString());
+    }
+
+    private void terminar(Jugador vencedor, String motivo) {
+        terminada = true;
+        ganador = vencedor;
+        motivoFin = motivo;
+    }
+
+    private static void resetearTurbo(Jugador jugador) {
+        if (jugador.getPokemonActivo() != null) {
+            jugador.getPokemonActivo().setTurboVelocidadUsada(false);
+            jugador.getPokemonActivo().setEvolucionBloqueada(false);
+        }
+        for (Pokemon p : jugador.getBanco()) {
+            if (p != null) {
+                p.setTurboVelocidadUsada(false);
+                p.setEvolucionBloqueada(false);
+            }
         }
     }
-    if (!hayEntrenador) {
-        System.out.println("No tienes ninguna carta de entrenador.");
-        return;
+
+    // ------------------------------------------------------------------
+    // Creación de jugadores y mano inicial
+    // ------------------------------------------------------------------
+
+    public static int valorRandom(ArrayList<Carta> mazo) {
+        Random rand = new Random();
+        int num = rand.nextInt(mazo.size());
+        return num;
     }
 
-    System.out.println("Ingrese el número de la carta que desea jugar:");
-    int opcion = scanner.nextInt();
-    if (opcion < 1 || opcion > jugador.getMano().size()) {
-        System.out.println("Opción inválida.");
-        return;
-    }
-    Carta cartaSeleccionada = jugador.getMano().get(opcion - 1);
-    if (cartaSeleccionada.getTipoCarta() != TipoCarta.ENTRENADOR) {
-        System.out.println("La carta seleccionada no es una carta de entrenador.");
-        return;
-    }
-
-    CartaEntrenador cartaEntrenador = (CartaEntrenador) cartaSeleccionada;
-    Pokemon objetivo = null;
-    if (cartaEntrenador.requiereObjetivo()) {
-        String aviso = cartaEntrenador.getAvisoObjetivo();
-        if (!aviso.isEmpty()) {
-            System.out.println(aviso);
+    public static Jugador crearJugador(String nombreMazo, String nombre) {
+        ArrayList<Carta> mazo;
+        TipoElementos tipoEnergia;
+        switch (nombreMazo) {
+            case "Mazo Agua":
+                mazo = CreadorMazosPDefecto.mazoAgua();
+                tipoEnergia = TipoElementos.AGUA;
+                break;
+            case "Mazo Fuego":
+                mazo = CreadorMazosPDefecto.mazoFuego();
+                tipoEnergia = TipoElementos.FUEGO;
+                break;
+            case "Mazo Rayo":
+                mazo = CreadorMazosPDefecto.mazoRayo();
+                tipoEnergia = TipoElementos.ELECTRICO;
+                break;
+            default:
+                throw new IllegalArgumentException("Mazo desconocido: " + nombreMazo);
         }
-        objetivo = elegirPokemonEnJuego(jugador, scanner);
-        if (objetivo == null) {
-            return; // cancelado: la carta sigue en la mano
+        ArrayList<Carta> mano = CrearManoInicial(mazo);
+        Jugador jugador = new Jugador(nombre, 0, mazo, mano, 0);
+        jugador.setTipoEnergia(tipoEnergia);
+        return jugador;
+    }
+
+    /** Crea la mano inicial de 5 cartas con al menos un Pokémon básico (mulligan si no). */
+    public static ArrayList<Carta> CrearManoInicial(ArrayList<Carta> mazo) {
+        ArrayList<Carta> mano;
+        do {
+            mano = new ArrayList<>();
+            for (int i = 0; i < 5; i++) {
+                int num = valorRandom(mazo);
+                Carta c = mazo.get(num);
+                mano.add(c);
+                mazo.remove(num);
+            }
+            if (!tienePokemon(mano)) {
+                mazo.addAll(mano); // mulligan: la mano vuelve al mazo
+            }
+        } while (!tienePokemon(mano));
+        return mano;
+    }
+
+    private static boolean tienePokemon(ArrayList<Carta> mano) {
+        for (Carta c : mano) {
+            if (c.getTipoCarta() == TipoCarta.POKEMON && !(c instanceof PokemonEvo)) {
+                return true;
+            }
         }
+        return false;
     }
-
-    if (cartaEntrenador.ActivarCarta(jugador, objetivo)) {
-        jugador.getMano().remove(cartaSeleccionada);
-        System.out.println("Carta de entrenador " + cartaSeleccionada.getNombreCarta() + " jugada con éxito.");
-    }
-}
-public static ArrayList<Pokemon>  obtenerPokInteractuables(Jugador jugador){
-    ArrayList<Pokemon> opciones = new ArrayList<>();
-    if (jugador.getPokemonActivo() != null) {
-        opciones.add(jugador.getPokemonActivo());
-    }
-    for (Pokemon p : jugador.getBanco()) {
-        if (p != null) {
-            opciones.add(p);
-        }
-    }
-    if (opciones.isEmpty()) {
-        System.out.println("No tienes Pokémon en juego.");
-        return null;
-    }
-    return opciones;
-
-}
-
-public static void adjuntarEnergia(Jugador jugador, Scanner scanner) {
-    if (jugador.getEnergy() < 1) {
-        System.out.println("No hay energía disponible para adjuntar.");
-        return;
-    }
-    ArrayList<Pokemon>  opciones = obtenerPokInteractuables(jugador);
-    if (opciones==null){
-        return;
-    }
-    System.out.println("Seleccione a qué Pokémon desea adjuntar la energía:");
-    for (int i = 0; i < opciones.size(); i++) {
-        System.out.println((i + 1) + ". " + opciones.get(i).getNombreCarta());
-    }
-    int opcion = scanner.nextInt();
-    if (opcion < 1 || opcion > opciones.size()) {
-        System.out.println("Opción inválida.");
-        return;
-    }
-    Pokemon destino = opciones.get(opcion - 1);
-    destino.setEnergiaAcumulada(destino.getEnergiaAcumulada() + 1);
-    jugador.setEnergy(0);
-    System.out.println("Energía adjuntada a " + destino.getNombreCarta() + ". Energía acumulada: " + destino.getEnergiaAcumulada());
-}
 }

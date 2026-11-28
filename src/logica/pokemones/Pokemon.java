@@ -123,6 +123,11 @@ public abstract class Pokemon extends Carta{
 
 //METODO RETIRADA
     
+    // Costo efectivo de retirada (ya con el descuento de Turbo Velocidad)
+    public int getCostoRetirada(){
+        return Math.max(0, this.turboVelocidadUsada ? costoRetirada - 1 : costoRetirada);
+    }
+    
     public boolean PuedeRetirada(){
         int costo = this.turboVelocidadUsada ? costoRetirada - 1 : costoRetirada;
         if(this.getEnergiaAcumulada()>=costo){

@@ -8,7 +8,6 @@ import logica.pokemones.Evo.*;
 
 
 
-
 public class CreadorMazosPDefecto {
     
 
@@ -73,6 +72,29 @@ public static void mostrarMazos(ArrayList<Carta> mazo1, ArrayList<Carta> mazo2, 
     }
     System.out.println("----------------------------------------------------");
 }
-
+public static String describirTodos() {
+    String texto = "";
+    texto += "MAZO AGUA\n";
+    for (Carta c : mazoAgua()) {
+        texto += c.getNombreCarta() + "\n";
+    }
+    texto += "\nMAZO FUEGO\n";
+    for (Carta c : mazoFuego()) {
+        texto += c.getNombreCarta() + "\n";
+    }
+    texto += "\nMAZO RAYO\n";
+    for (Carta c : mazoRayo()) {
+        texto += c.getNombreCarta() + "\n";
+    }
+    return texto;
+}
+public static ArrayList<Carta> obtenerMazo(String nombre) {
+    switch (nombre) {
+        case "Mazo Agua":  return mazoAgua();
+        case "Mazo Fuego": return mazoFuego();
+        case "Mazo Rayo":  return mazoRayo();
+        default: throw new IllegalArgumentException("Mazo desconocido: " + nombre);
+    }
+}
 
 }
