@@ -18,7 +18,7 @@
 
 **Pokémon TCG Univalle** es un juego de cartas para dos jugadores (en el mismo computador, por turnos) que se maneja completamente con una interfaz gráfica hecha a mano con **Java Swing**. Modela las mecánicas esenciales de la primera expansión de *Pokémon TCG Pocket*, **Genetic Apex**: elegir un mazo, robar cartas, adjuntar energía, jugar cartas de entrenador, mantener un banco de Pokémon, retirar, **evolucionar** y atacar.
 
-El proyecto está construido con **Java 21 estándar** (sin librerías externas). La partida avanza según las acciones que el jugador elige en cada turno con botones, clics sobre las cartas de su mano y diálogos de selección. Las reglas viven en el modelo (`logica`), que no depende de Swing; la vista (`vista`) solo muestra el estado y llama al modelo.
+El proyecto está construido con **Java 21 estándar** (sin librerías externas). La partida avanza según las acciones que el jugador elige en cada turno con botones, clics sobre las cartas de su mano y diálogos de selección. Las reglas viven en el modelo (`modelo`), que no depende de Swing; la vista (`vista`) solo muestra el estado y llama al modelo.
 
 <div align="center">
 
@@ -74,13 +74,13 @@ Las imágenes de las cartas están en `src/Imagenes`, por eso `src` también va 
 **Linux / macOS**
 
 ```bash
-java -cp bin:src logica.App
+java -cp bin:src modelo.App
 ```
 
 **Windows (PowerShell)**
 
 ```powershell
-java -cp "bin;src" logica.App
+java -cp "bin;src" modelo.App
 ```
 
 > 💡 **Con VS Code:** abre la carpeta del proyecto con el *Extension Pack for Java* y ejecuta `App.java` (el código fuente está en `src` y la salida compilada en `bin`).
@@ -184,7 +184,7 @@ Cada mazo tiene **20 cartas**, con **máximo 2 copias** de cada una y **12 Poké
 
 ```text
 src
-├── logica                       → modelo (no importa javax.swing ni java.awt)
+├── modelo                       → modelo (no importa javax.swing ni java.awt)
 │   ├── App.java                 → punto de entrada (main): abre la ventana de inicio
 │   ├── Juego.java               → reglas y estado de la partida (turnos, energía, banco, retirada,
 │   │                              evolución, entrenadores, ataque, victoria)

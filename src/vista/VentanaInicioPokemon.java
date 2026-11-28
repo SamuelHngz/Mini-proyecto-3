@@ -7,9 +7,9 @@ import java.awt.geom.RoundRectangle2D;
 import java.net.URL;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import logica.CreadorMazosPDefecto;
-import logica.Juego;
-import logica.Jugador;
+import modelo.CreadorMazosPDefecto;
+import modelo.Juego;
+import modelo.Jugador;
 
 public class VentanaInicioPokemon extends JFrame {
 
