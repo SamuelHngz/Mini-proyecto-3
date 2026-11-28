@@ -15,12 +15,12 @@ public class TurboVelocidad extends CartaEntrenador {
     public boolean ActivarCarta(Jugador jugador, Pokemon objetivo) {
         Pokemon activo = jugador.getPokemonActivo();
         if (activo == null) {
-            System.out.println("No tienes Pokémon activo.");
+            mensaje = "No tienes Pokémon activo.";
             return false;
         }
         activo.setTurboVelocidadUsada(true);
         this.isActivated = true;
-        System.out.println("Turbo Velocidad usada: " + activo.getNombreCarta() + " tiene retirada reducida este turno.");
+         mensaje = "Turbo Velocidad usada: " + activo.getNombreCarta() + " tiene retirada reducida este turno.";
         return true;
     }
   

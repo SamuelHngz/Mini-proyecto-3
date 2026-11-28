@@ -17,7 +17,7 @@ public class Pokebola extends CartaEntrenador {
     @Override
     public boolean ActivarCarta(Jugador jugador, Pokemon objetivo) {
         if (jugador.getMano().size() >= 10) {
-            System.out.println("No se puede robar más cartas, la mano está llena.");
+            mensaje = "No se puede robar más cartas, la mano está llena.";
             return false;
         }
         for (int i = 0; i < jugador.getMazo().size(); i++) {
@@ -26,11 +26,11 @@ public class Pokebola extends CartaEntrenador {
                 jugador.getMazo().remove(i);
                 jugador.getMano().add(c);
                 this.isActivated = true;
-                System.out.println("Se ha robado un Pokémon: " + c.getNombreCarta());
+                mensaje = "Se ha robado un Pokémon del mazo.";
                 return true;
             }
         }
-        System.out.println("No quedan Pokémon (que no sean EX) en el mazo.");
+        mensaje = "No quedan Pokémon (que no sean EX ni evoluciones) en el mazo.";
         return false;
     }
 }

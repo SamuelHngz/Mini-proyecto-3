@@ -114,11 +114,7 @@ public abstract class Pokemon extends Carta{
             }
             objetivo.setDanioAcumulado(danio);
             objetivo.setPs(objetivo.getPs() - danio);
-            System.out.println(this.getNombreCarta()+ " ataca\n"+"causa "+ danio +" de daño a "+objetivo.getNombreCarta()+"\nVida actual de "+objetivo.getNombreCarta()+" es "+
-            (objetivo.getPs() > 0 ? objetivo.getPs(): 0) );
-        } else {
-            System.out.println("No tiene suficiente energia para atacar");
-        }
+        } 
     }
 
 //METODO RETIRADA
