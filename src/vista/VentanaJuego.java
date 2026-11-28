@@ -32,20 +32,14 @@ import javax.swing.UIManager;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
 import javax.swing.border.TitledBorder;
-import logica.Ataque;
-import logica.Carta;
-import logica.Juego;
-import logica.Jugador;
-import logica.Resultado;
-import logica.pokemones.Pokemon;
+import modelo.Ataque;
+import modelo.Carta;
+import modelo.Juego;
+import modelo.Jugador;
+import modelo.Resultado;
+import modelo.pokemones.Pokemon;
 
-/**
- * Tablero de juego (Swing escrito a mano).
- *
- * La ventana solo muestra el estado del modelo y reacciona a los eventos: pregunta
- * al usuario (diálogos, clic sobre las cartas) y delega en {@link Juego}, que es
- * quien valida las reglas y ejecuta cada acción.
- */
+
 public class VentanaJuego extends JFrame {
 
     private final Juego juego;
