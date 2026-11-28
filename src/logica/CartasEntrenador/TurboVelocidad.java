@@ -6,7 +6,7 @@ import logica.Jugador;
 public class TurboVelocidad extends CartaEntrenador {
 
     public TurboVelocidad() {
-        super("Turbo Velocidad");
+        super("TurboVelocidad");
         this.isSupport = false;
     }
 
