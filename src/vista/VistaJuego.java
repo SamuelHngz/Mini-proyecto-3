@@ -8,7 +8,7 @@ import modelo.Juego;
 import modelo.Jugador;
 import modelo.pokemones.Pokemon;
 
-public interface vistaJuego {
+public interface VistaJuego {
     void setControlador(Controlador controlador);
 
     void iniciar();

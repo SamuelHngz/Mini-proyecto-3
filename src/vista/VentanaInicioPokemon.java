@@ -185,7 +185,7 @@ public class VentanaInicioPokemon extends JFrame {
             Jugador jugadorUno = Juego.crearJugador(nombreMazo1, nombre1);
             Jugador jugadorDos = Juego.crearJugador(nombreMazo2, nombre2);
 
-            new VentanaJuego(jugadorUno, jugadorDos).setVisible(true);
+            new VistaGUI(jugadorUno, jugadorDos).setVisible(true);
             dispose();
         });
 

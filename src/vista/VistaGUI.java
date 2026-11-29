@@ -32,6 +32,8 @@ import javax.swing.UIManager;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
 import javax.swing.border.TitledBorder;
+
+import controlador.Controlador;
 import modelo.Ataque;
 import modelo.Carta;
 import modelo.Juego;
@@ -40,11 +42,11 @@ import modelo.Resultado;
 import modelo.pokemones.Pokemon;
 
 
-public class VentanaJuego extends JFrame {
+public class VistaGUI extends JFrame implements VistaJuego{
 
-    private final Juego juego;
+    private Juego juego;
+    private Controlador controlador;
     private Carta cartaSeleccionada = null;
-
     private JLabel lblPuntos;
     private JLabel puntosActual;
     private JLabel puntosRival;
@@ -93,7 +95,7 @@ public class VentanaJuego extends JFrame {
         }
     }
 
-    public VentanaJuego(Jugador j1, Jugador j2) {
+    public VistaGUI(Jugador j1, Jugador j2) {
         this.juego = new Juego(j1, j2);
         construirInterfaz();
         aplicarEstiloPokemonTCG();
@@ -745,4 +747,92 @@ public class VentanaJuego extends JFrame {
             System.exit(0);
         }
     }
+
+
+@Override
+public void setControlador(Controlador controlador) {
+    this.controlador = controlador;
+}
+
+@Override
+public void iniciar() {
+    new VentanaInicioPokemon().setVisible(true);
+}
+
+@Override
+public void comenzarPartida(Juego j) {
+    txtRegistro.setText("");
+    mostrarEstado(j);
+    pack();
+    setLocationRelativeTo(null);
+    setVisible(true);
+}
+
+@Override
+public void mostrarEstado(Juego j) {
+    this.juego = j;
+    actualizarTablero();
+}
+
+@Override
+public void mostrarMensaje(String texto) {
+    registrar(texto);
+}
+
+@Override
+public void mostrarError(String texto) {
+    avisar(texto);
+}
+
+@Override
+public Carta elegirCartaDeMano(Jugador jugador) {
+    return cartaSeleccionada;
+}
+
+@Override
+public Pokemon elegirPokemon(Jugador dueno, String mensaje, List<Pokemon> candidatos) {
+    return elegirPokemon(dueno, mensaje, "Elegir Pokémon", candidatos,
+            p -> " (PS: " + p.getPs() + ", Energía: " + p.getEnergiaAcumulada() + ")");
+}
+
+@Override
+public int elegirAtaque(Pokemon atacante, List<Ataque> ataques) {
+    String[] opciones = new String[ataques.size()];
+    for (int i = 0; i < opciones.length; i++) {
+        opciones[i] = (i + 1) + ". " + ataques.get(i).getNombre()
+                + " (Costo: " + ataques.get(i).getCosto() + ")";
+    }
+    return JOptionPane.showOptionDialog(this,
+            "¿Qué ataque deseas usar con " + atacante.getNombreCarta() + "?",
+            "Elegir Ataque", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
+            null, opciones, opciones[0]);
+}
+
+@Override
+public void mostrarCambioTurno(Jugador siguiente) {
+    cartaSeleccionada = null;
+    panelCartasMano.removeAll();
+    panelCartasMano.revalidate();
+    panelCartasMano.repaint();
+    Object[] continuar = {"Continuar"};
+    JOptionPane.showOptionDialog(this,
+            "Turno de " + siguiente.getNombre() + "\nPresiona Continuar cuando estés listo.",
+            "Cambio de turno", JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,
+            null, continuar, continuar[0]);
+}
+
+@Override
+public void anunciarGanador(Jugador ganador, String motivo) {
+    Object[] opciones = {"Jugar otra partida", "Salir"};
+    int eleccion = JOptionPane.showOptionDialog(this, motivo,
+            "¡Victoria de " + ganador.getNombre() + "!",
+            JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,
+            null, opciones, opciones[0]);
+    setVisible(false);
+    if (eleccion == 0) {
+        controlador.iniciar();
+    } else {
+        System.exit(0);
+    }
+}
 }
