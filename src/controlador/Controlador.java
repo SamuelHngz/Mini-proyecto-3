@@ -29,13 +29,12 @@ public class Controlador {
     }
 
     public boolean iniciarPartida(String nombre1, String mazo1, String nombre2, String mazo2) {
-        if (nombre1 == null || nombre1.isEmpty() || nombre2 == null || nombre2.isEmpty()) {
+        if (nombre1 == null || nombre1.trim().isEmpty() || nombre2 == null || nombre2.trim().isEmpty()) {
             vista.mostrarError("Los dos entrenadores necesitan un nombre.");
             return false;
         }
-        juego = new Juego(Juego.crearJugador(mazo1, nombre1)),
-            
-        Juego.crearJugador(mazo2, nombre2);
+        juego = new Juego(Juego.crearJugador(mazo1, nombre1.trim()),
+                          Juego.crearJugador(mazo2, nombre2.trim()));
         vista.comenzarPartida(juego);
         return true;
     }
