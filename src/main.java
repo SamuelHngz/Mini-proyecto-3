@@ -1,8 +1,10 @@
 
-import vista.VentanaInicioPokemon;
+import controlador.Controlador;
+import javax.swing.SwingUtilities;
+import vista.VistaGUI;
 
-public class main {
+public class Main {
     public static void main(String[] args) {
-        new VentanaInicioPokemon().setVisible(true);
+        SwingUtilities.invokeLater(() -> new Controlador(new VistaGUI()).iniciar());
     }
 }

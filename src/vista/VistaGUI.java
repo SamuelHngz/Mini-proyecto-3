@@ -1,5 +1,7 @@
 package vista;
 
+import controlador.Accion;
+import controlador.Controlador;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -39,10 +41,10 @@ import modelo.Jugador;
 import modelo.Resultado;
 import modelo.pokemones.Pokemon;
 
+public class VistaGUI extends JFrame implements VistaJuego {
 
-public class VentanaJuego extends JFrame {
-
-    private final Juego juego;
+    private Controlador controlador;
+    private Juego juego;
     private Carta cartaSeleccionada = null;
 
     private JLabel lblPuntos;
@@ -93,13 +95,102 @@ public class VentanaJuego extends JFrame {
         }
     }
 
-    public VentanaJuego(Jugador j1, Jugador j2) {
-        this.juego = new Juego(j1, j2);
+    public VistaGUI() {
+    }
+
+    // ------------------------------------------------------------------
+    // Implementación de VistaJuego
+    // ------------------------------------------------------------------
+
+    @Override
+    public void setControlador(Controlador controlador) {
+        this.controlador = controlador;
+    }
+
+    @Override
+    public void iniciar() {
+        new VentanaInicioPokemon(controlador).setVisible(true);
+    }
+
+    @Override
+    public void comenzarPartida(Juego juego) {
+        this.juego = juego;
         construirInterfaz();
         aplicarEstiloPokemonTCG();
         actualizarTablero();
         pack();
         setLocationRelativeTo(null);
+        setVisible(true);
+    }
+
+    @Override
+    public void mostrarEstado(Juego juego) {
+        this.juego = juego;
+        actualizarTablero();
+    }
+
+    @Override
+    public void mostrarMensaje(String texto) {
+        registrar(texto);
+    }
+
+    @Override
+    public void mostrarError(String texto) {
+        avisar(texto);
+    }
+
+    @Override
+    public void mostrarCambioTurno(Jugador siguiente) {
+        cartaSeleccionada = null;
+        panelCartasMano.removeAll();
+        panelCartasMano.revalidate();
+        panelCartasMano.repaint();
+        Object[] continuar = {"Continuar"};
+        JOptionPane.showOptionDialog(this,
+                "Turno de " + siguiente.getNombre() + "\nPresiona Continuar cuando estés listo.",
+                "Cambio de turno", JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,
+                null, continuar, continuar[0]);
+    }
+
+    @Override
+    public void anunciarGanador(Jugador ganador, String motivo) {
+        Object[] opciones = {"Jugar otra partida", "Salir"};
+        int eleccion = JOptionPane.showOptionDialog(this,
+                motivo,
+                "¡Victoria de " + ganador.getNombre() + "!",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,
+                null, opciones, opciones[0]);
+        dispose();
+        if (eleccion == 0) {
+            iniciar();
+        } else {
+            System.exit(0);
+        }
+    }
+
+    @Override
+    public Carta elegirCartaDeMano(Jugador jugador) {
+        return cartaSeleccionada;
+    }
+
+    @Override
+    public Pokemon elegirPokemon(Jugador dueno, String mensaje, List<Pokemon> candidatos) {
+        return elegirPokemon(dueno, mensaje, "Seleccionar Pokémon", candidatos,
+                p -> " (PS: " + p.getPs() + ", Energía: " + p.getEnergiaAcumulada() + ")");
+    }
+
+    @Override
+    public int elegirAtaque(Pokemon atacante, List<Ataque> ataques) {
+        String[] opciones = new String[ataques.size()];
+        for (int i = 0; i < opciones.length; i++) {
+            opciones[i] = (i + 1) + ". " + ataques.get(i).getNombre()
+                    + " (Costo: " + ataques.get(i).getCosto() + ")";
+        }
+        int eleccion = JOptionPane.showOptionDialog(this,
+                "¿Qué ataque deseas usar con " + atacante.getNombreCarta() + "?",
+                "Elegir Ataque", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
+                null, opciones, opciones[0]);
+        return eleccion == JOptionPane.CLOSED_OPTION ? -1 : eleccion;
     }
 
     // ------------------------------------------------------------------
@@ -328,7 +419,7 @@ public class VentanaJuego extends JFrame {
 
         JLabel[] slots = {activoActual, activoRival, banco1Actual, banco2Actual, banco1Rival, banco2Rival};
         for (JLabel slot : slots) {
-            slot.setBackground(new Color(15, 20, 35, 145)); // cristal oscuro semitransparente
+            slot.setBackground(new Color(15, 20, 35, 145));
             slot.setForeground(new Color(210, 225, 245));
             slot.setFont(new Font("Segoe UI", Font.BOLD, 12));
             slot.setHorizontalAlignment(SwingConstants.CENTER);
@@ -337,13 +428,13 @@ public class VentanaJuego extends JFrame {
                     BorderFactory.createEmptyBorder(2, 2, 2, 2)));
         }
 
-        estilizarBoton(btnAtacar, new Color(211, 47, 47), Color.WHITE, fuenteBoton);       // rojo combate
-        estilizarBoton(btnEnergia, new Color(2, 136, 209), Color.WHITE, fuenteBoton);      // azul energía
-        estilizarBoton(btnBanco, new Color(56, 142, 60), Color.WHITE, fuenteBoton);        // verde campo
-        estilizarBoton(btnEvolucionar, new Color(0, 150, 136), Color.WHITE, fuenteBoton);  // turquesa evolución
-        estilizarBoton(btnActivo, new Color(245, 124, 0), Color.WHITE, fuenteBoton);       // naranja retirada
-        estilizarBoton(btnEntrenador, new Color(123, 31, 162), Color.WHITE, fuenteBoton);  // morado partidario
-        estilizarBoton(btnTurno, new Color(255, 193, 7), new Color(25, 25, 25), fuenteBoton); // dorado fin de turno
+        estilizarBoton(btnAtacar, new Color(211, 47, 47), Color.WHITE, fuenteBoton);
+        estilizarBoton(btnEnergia, new Color(2, 136, 209), Color.WHITE, fuenteBoton);
+        estilizarBoton(btnBanco, new Color(56, 142, 60), Color.WHITE, fuenteBoton);
+        estilizarBoton(btnEvolucionar, new Color(0, 150, 136), Color.WHITE, fuenteBoton);
+        estilizarBoton(btnActivo, new Color(245, 124, 0), Color.WHITE, fuenteBoton);
+        estilizarBoton(btnEntrenador, new Color(123, 31, 162), Color.WHITE, fuenteBoton);
+        estilizarBoton(btnTurno, new Color(255, 193, 7), new Color(25, 25, 25), fuenteBoton);
 
         panelCartasMano.setOpaque(true);
         panelCartasMano.setBackground(new Color(12, 16, 28));
@@ -539,30 +630,11 @@ public class VentanaJuego extends JFrame {
     }
 
     // ------------------------------------------------------------------
-    // Acciones (eventos de los botones): preguntan, llaman al modelo y muestran
+    // Acciones (eventos de los botones)
     // ------------------------------------------------------------------
 
     private void accionAdjuntarEnergia() {
-        Resultado v = juego.verificarAdjuntarEnergia();
-        if (!v.isExito()) {
-            avisar(v.getMensaje());
-            return;
-        }
-        Jugador actual = juego.getJugadorActual();
-        Pokemon elegido = elegirPokemon(actual,
-                "¿A qué Pokémon deseas adjuntar energía (" + actual.getTipoEnergia() + ")?",
-                "Adjuntar Energía", juego.pokemonEnJuego(),
-                p -> " (Energía: " + p.getEnergiaAcumulada() + ")");
-        if (elegido == null) {
-            return;
-        }
-        Resultado r = juego.adjuntarEnergia(elegido);
-        if (!r.isExito()) {
-            avisar(r.getMensaje());
-            return;
-        }
-        registrar(r.getMensaje());
-        actualizarTablero();
+        controlador.procesarAccion(Accion.ADJUNTAR_ENERGIA);
     }
 
     private void accionPonerEnBanco() {
@@ -696,7 +768,7 @@ public class VentanaJuego extends JFrame {
                     rival.getNombre() + ", elige tu nuevo Pokémon Activo del banco:",
                     "Reemplazar Pokémon Activo", banco, p -> "");
             if (nuevoActivo == null) {
-                nuevoActivo = banco.get(0); // si cierra el diálogo, pasa el primero del banco
+                nuevoActivo = banco.get(0);
             }
             Resultado reemplazo = juego.reemplazarActivoRival(Juego.posicionEn(rival, nuevoActivo));
             registrar(reemplazo.getMensaje());
@@ -705,44 +777,10 @@ public class VentanaJuego extends JFrame {
     }
 
     private void accionPasarTurno() {
-        Resultado r = juego.pasarTurno();
-        if (!r.isExito()) {
-            avisar(r.getMensaje());
-            return;
-        }
-        if (juego.isTerminada()) {
-            registrar(r.getMensaje());
-            mostrarFinDePartida();
-            return;
-        }
-
-        // Pantalla de transición: se oculta la mano para que el otro jugador no la vea
-        cartaSeleccionada = null;
-        panelCartasMano.removeAll();
-        panelCartasMano.revalidate();
-        panelCartasMano.repaint();
-        Object[] continuar = {"Continuar"};
-        JOptionPane.showOptionDialog(this,
-                "Turno de " + juego.getJugadorActual().getNombre() + "\nPresiona Continuar cuando estés listo.",
-                "Cambio de turno", JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,
-                null, continuar, continuar[0]);
-
-        registrar(r.getMensaje());
-        actualizarTablero();
+        controlador.procesarAccion(Accion.PASAR_TURNO);
     }
 
     private void mostrarFinDePartida() {
-        Object[] opciones = {"Jugar otra partida", "Salir"};
-        int eleccion = JOptionPane.showOptionDialog(this,
-                juego.getMotivoFin(),
-                "¡Victoria de " + juego.getGanador().getNombre() + "!",
-                JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE,
-                null, opciones, opciones[0]);
-        dispose();
-        if (eleccion == 0) {
-            new VentanaInicioPokemon().setVisible(true);
-        } else {
-            System.exit(0);
-        }
+        anunciarGanador(juego.getGanador(), juego.getMotivoFin());
     }
 }

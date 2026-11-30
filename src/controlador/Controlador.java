@@ -2,10 +2,11 @@ package controlador;
 
 import java.util.List;
 import modelo.CreadorMazosPDefecto;
+import modelo.pokemones.Pokemon;
 import modelo.Juego;
+import modelo.Jugador;
 import modelo.Resultado;
 import vista.VistaJuego;
-
 public class Controlador {
 
     private final VistaJuego vista;
@@ -33,23 +34,45 @@ public class Controlador {
             vista.mostrarError("Los dos entrenadores necesitan un nombre.");
             return false;
         }
-        juego = new Juego(Juego.crearJugador(mazo1, nombre1)),
-            
-        Juego.crearJugador(mazo2, nombre2);
+        juego = new Juego(
+            Juego.crearJugador(mazo1, nombre1),
+            Juego.crearJugador(mazo2, nombre2)
+        );
         vista.comenzarPartida(juego);
         return true;
     }
 
     public void procesarAccion(Accion accion) {
         Resultado r = switch (accion) {
+            case ADJUNTAR_ENERGIA -> ejecutarAdjuntarEnergia();
+            case PASAR_TURNO -> juego.pasarTurno();
             default -> Resultado.error("Acción aún no migrada");
         };
         if (r == null) {
             return;
         }
+        if (accion == Accion.PASAR_TURNO && r.isExito() && !juego.isTerminada()) {
+            vista.mostrarCambioTurno(juego.getJugadorActual());
+        }
         notificar(r);
     }
 
+    private Resultado ejecutarAdjuntarEnergia() {
+        Resultado v = juego.verificarAdjuntarEnergia();
+        if (!v.isExito()) {
+            return v;
+        }
+        Jugador actual = juego.getJugadorActual();
+        Pokemon elegido = vista.elegirPokemon(
+                actual,
+                "¿A qué Pokémon deseas adjuntar energía (" + actual.getTipoEnergia() + ")?",
+                juego.pokemonEnJuego()
+        );
+        if (elegido == null) {
+            return null; 
+        }
+        return juego.adjuntarEnergia(elegido);
+    }
     private void notificar(Resultado r) {
         if (!r.isExito()) {
             vista.mostrarError(r.getMensaje());
