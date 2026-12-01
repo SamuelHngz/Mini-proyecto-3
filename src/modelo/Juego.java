@@ -252,6 +252,9 @@ public class Juego {
         if (terminada) {
             return Resultado.error("La partida ya terminó.");
         }
+        if (turnoNumero == 1) {
+            return Resultado.error("El primer jugador no puede atacar en su primer turno.");
+        }
         Pokemon pokemonAtacante = jugadorActual.getPokemonActivo();
         Pokemon pokemonDefensor = jugadorRival.getPokemonActivo();
         if (pokemonAtacante == null) {
