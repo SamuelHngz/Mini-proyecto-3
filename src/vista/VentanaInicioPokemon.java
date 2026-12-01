@@ -1,18 +1,16 @@
 package vista;
 
-
+import controlador.Controlador;
 import java.awt.*;
 import java.awt.event.*;
 import java.awt.geom.RoundRectangle2D;
 import java.net.URL;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
-import modelo.CreadorMazosPDefecto;
-import modelo.Juego;
-import modelo.Jugador;
 
 public class VentanaInicioPokemon extends JFrame {
 
+    private Controlador controlador;
     private Image imagenFondo;
     private JTextField jugador1;
     private JTextField jugador2;
@@ -21,7 +19,8 @@ public class VentanaInicioPokemon extends JFrame {
     private JButton verMazos;
     private JButton btnIniciar;
 
-    public VentanaInicioPokemon() {
+    public VentanaInicioPokemon(Controlador controlador) {
+        this.controlador = controlador;
         cargarImagenFondo();
         construirInterfaz();
         setTitle("Pokémon TCG - Univalle");
@@ -41,7 +40,7 @@ public class VentanaInicioPokemon extends JFrame {
     private void construirInterfaz() {
         jugador1 = new JTextField(15);
         jugador2 = new JTextField(15);
-        String[] mazos = {"Mazo Agua", "Mazo Fuego", "Mazo Rayo"};
+        String[] mazos = controlador.getMazosDisponibles().toArray(new String[0]);
         mazoJugador1 = new JComboBox<>(mazos);
         mazoJugador2 = new JComboBox<>(mazos);
         verMazos = new JButton("VER MAZOS");
@@ -156,7 +155,7 @@ public class VentanaInicioPokemon extends JFrame {
         btnIniciar.setPreferredSize(new Dimension(230, 46));
 
         verMazos.addActionListener(e -> {
-            JTextArea area = new JTextArea(CreadorMazosPDefecto.describirTodos());
+            JTextArea area = new JTextArea(controlador.describirMazos());
             area.setEditable(false);
             area.setRows(20);
             area.setColumns(30);
@@ -170,23 +169,12 @@ public class VentanaInicioPokemon extends JFrame {
         btnIniciar.addActionListener(e -> {
             String nombre1 = jugador1.getText().trim();
             String nombre2 = jugador2.getText().trim();
-
-            if (nombre1.isEmpty() || nombre2.isEmpty()) {
-                JOptionPane.showMessageDialog(this,
-                        "Los dos entrenadores necesitan un nombre.",
-                        "Datos incompletos",
-                        JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-
             String nombreMazo1 = (String) mazoJugador1.getSelectedItem();
             String nombreMazo2 = (String) mazoJugador2.getSelectedItem();
 
-            Jugador jugadorUno = Juego.crearJugador(nombreMazo1, nombre1);
-            Jugador jugadorDos = Juego.crearJugador(nombreMazo2, nombre2);
-
-            new VistaGUI(jugadorUno, jugadorDos).setVisible(true);
-            dispose();
+            if (controlador.iniciarPartida(nombre1, nombreMazo1, nombre2, nombreMazo2)) {
+                dispose();
+            }
         });
 
         filaBotones.add(verMazos);
@@ -356,14 +344,4 @@ public class VentanaInicioPokemon extends JFrame {
             }
         });
     }
-
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new VentanaInicioPokemon().setVisible(true));
-    }
-
-/**
- *
- * @author Sara Arcila
- */
-    
 }
