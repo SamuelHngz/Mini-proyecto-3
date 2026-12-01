@@ -14,7 +14,6 @@ import java.awt.Image;
 import java.awt.Insets;
 import java.net.URL;
 import java.text.Normalizer;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 import javax.swing.BorderFactory;
@@ -38,7 +37,6 @@ import modelo.Ataque;
 import modelo.Carta;
 import modelo.Juego;
 import modelo.Jugador;
-import modelo.Resultado;
 import modelo.pokemones.Pokemon;
 
 public class VistaGUI extends JFrame implements VistaJuego {
@@ -80,7 +78,6 @@ public class VistaGUI extends JFrame implements VistaJuego {
 
     private JPanel panelCartasMano;
 
-    /** Etiqueta con fondo translúcido que pinta su fondo ella misma (evita residuos al repintar). */
     private static class EtiquetaTranslucida extends JLabel {
 
         EtiquetaTranslucida() {
@@ -98,9 +95,6 @@ public class VistaGUI extends JFrame implements VistaJuego {
     public VistaGUI() {
     }
 
-    // ------------------------------------------------------------------
-    // Implementación de VistaJuego
-    // ------------------------------------------------------------------
 
     @Override
     public void setControlador(Controlador controlador) {
@@ -193,9 +187,6 @@ public class VistaGUI extends JFrame implements VistaJuego {
         return eleccion == JOptionPane.CLOSED_OPTION ? -1 : eleccion;
     }
 
-    // ------------------------------------------------------------------
-    // Construcción de la interfaz
-    // ------------------------------------------------------------------
 
     private void construirInterfaz() {
         setTitle("Pokémon TCG - Univalle");
@@ -393,10 +384,6 @@ public class VistaGUI extends JFrame implements VistaJuego {
         return zona;
     }
 
-    // ------------------------------------------------------------------
-    // Estilo
-    // ------------------------------------------------------------------
-
     private void aplicarEstiloPokemonTCG() {
         Font fuenteTitulo = new Font("Segoe UI", Font.BOLD, 15);
         Font fuenteBadge = new Font("Segoe UI", Font.BOLD, 13);
@@ -475,9 +462,6 @@ public class VistaGUI extends JFrame implements VistaJuego {
                 BorderFactory.createEmptyBorder(8, 14, 8, 14)));
     }
 
-    // ------------------------------------------------------------------
-    // Imágenes
-    // ------------------------------------------------------------------
 
     private void mostrarImagen(JLabel label, String archivo, int ancho, int alto) {
         ImageIcon icono = cargarIcono(archivo, ancho, alto);
@@ -507,9 +491,6 @@ public class VistaGUI extends JFrame implements VistaJuego {
         return n + ".jpg";
     }
 
-    // ------------------------------------------------------------------
-    // Mostrar el estado del modelo
-    // ------------------------------------------------------------------
 
     private void actualizarTablero() {
         Jugador actual = juego.getJugadorActual();
@@ -578,9 +559,6 @@ public class VistaGUI extends JFrame implements VistaJuego {
         boton.setBorder(BorderFactory.createLineBorder(Color.RED, 3));
     }
 
-    // ------------------------------------------------------------------
-    // Utilidades de diálogo
-    // ------------------------------------------------------------------
 
     private void avisar(String mensaje) {
         JOptionPane.showMessageDialog(this, mensaje, "Acción no disponible", JOptionPane.WARNING_MESSAGE);
@@ -598,7 +576,6 @@ public class VistaGUI extends JFrame implements VistaJuego {
         return pos == Juego.ACTIVO ? "Activo" : "Banco " + (pos + 1);
     }
 
-    /** Muestra la lista de Pokémon y devuelve el elegido (null si se cancela). */
     private Pokemon elegirPokemon(Jugador dueno, String mensaje, String titulo,
             List<Pokemon> candidatos, Function<Pokemon, String> detalle) {
         String[] etiquetas = new String[candidatos.size()];
@@ -619,168 +596,31 @@ public class VistaGUI extends JFrame implements VistaJuego {
         return null;
     }
 
-    private static List<Pokemon> pokemonDelBanco(Jugador jugador) {
-        List<Pokemon> banco = new ArrayList<>();
-        for (Pokemon p : jugador.getBanco()) {
-            if (p != null) {
-                banco.add(p);
-            }
-        }
-        return banco;
-    }
-
-    // ------------------------------------------------------------------
-    // Acciones (eventos de los botones)
-    // ------------------------------------------------------------------
-
     private void accionAdjuntarEnergia() {
         controlador.procesarAccion(Accion.ADJUNTAR_ENERGIA);
     }
 
     private void accionPonerEnBanco() {
-        Resultado r = juego.ponerEnBanco(cartaSeleccionada);
-        if (!r.isExito()) {
-            avisar(r.getMensaje());
-            return;
-        }
-        registrar(r.getMensaje());
-        actualizarTablero();
+        controlador.procesarAccion(Accion.PONER_BANCO);
     }
 
     private void accionRetirarActivo() {
-        Resultado v = juego.verificarRetirada();
-        if (!v.isExito()) {
-            avisar(v.getMensaje());
-            return;
-        }
-        Jugador actual = juego.getJugadorActual();
-        Pokemon activo = actual.getPokemonActivo();
-        Pokemon nuevoActivo = elegirPokemon(actual,
-                "¿Qué Pokémon del banco pasará a ser el nuevo Activo?\n(Costo de retirada: "
-                + activo.getCostoRetirada() + " energía)",
-                "Retirar Pokémon Activo", pokemonDelBanco(actual), p -> "");
-        if (nuevoActivo == null) {
-            return;
-        }
-        Resultado r = juego.retirarActivo(juego.posicionDe(nuevoActivo));
-        if (!r.isExito()) {
-            avisar(r.getMensaje());
-            return;
-        }
-        registrar(r.getMensaje());
-        actualizarTablero();
+        controlador.procesarAccion(Accion.RETIRAR);
     }
 
     private void accionEvolucionar() {
-        Resultado v = juego.verificarEvolucion(cartaSeleccionada);
-        if (!v.isExito()) {
-            avisar(v.getMensaje());
-            return;
-        }
-        List<Pokemon> objetivos = juego.objetivosDeEvolucion(cartaSeleccionada);
-        Pokemon base = objetivos.get(0);
-        if (objetivos.size() > 1) {
-            base = elegirPokemon(juego.getJugadorActual(),
-                    "¿Cuál " + base.getNombreCarta() + " deseas evolucionar a "
-                    + cartaSeleccionada.getNombreCarta() + "?",
-                    "Elegir Pokémon a Evolucionar", objetivos,
-                    p -> " (PS: " + p.getPs() + ")");
-            if (base == null) {
-                return;
-            }
-        }
-        Resultado r = juego.evolucionar(cartaSeleccionada, base);
-        if (!r.isExito()) {
-            avisar(r.getMensaje());
-            return;
-        }
-        registrar(r.getMensaje());
-        actualizarTablero();
+        controlador.procesarAccion(Accion.EVOLUCIONAR);
     }
 
     private void accionJugarEntrenador() {
-        Resultado v = juego.verificarEntrenador(cartaSeleccionada);
-        if (!v.isExito()) {
-            avisar(v.getMensaje());
-            return;
-        }
-        Pokemon objetivo = null;
-        if (juego.requiereObjetivo(cartaSeleccionada)) {
-            String aviso = juego.getAvisoObjetivo(cartaSeleccionada);
-            String mensaje = aviso.isEmpty()
-                    ? "Elige el Pokémon objetivo para " + cartaSeleccionada.getNombreCarta() + ":"
-                    : aviso;
-            objetivo = elegirPokemon(juego.getJugadorActual(), mensaje, "Seleccionar Objetivo",
-                    juego.pokemonEnJuego(), p -> " (PS: " + p.getPs() + ")");
-            if (objetivo == null) {
-                return;
-            }
-        }
-        Resultado r = juego.jugarEntrenador(cartaSeleccionada, objetivo);
-        if (!r.isExito()) {
-            avisar(r.getMensaje());
-            return;
-        }
-        registrar(r.getMensaje());
-        actualizarTablero();
+        controlador.procesarAccion(Accion.ENTRENADOR);
     }
 
     private void accionAtacar() {
-        Resultado v = juego.verificarAtaque();
-        if (!v.isExito()) {
-            avisar(v.getMensaje());
-            return;
-        }
-        List<Ataque> disponibles = juego.ataquesDisponibles();
-        int indiceAtaque = 0;
-        if (disponibles.size() > 1) {
-            String[] opciones = new String[disponibles.size()];
-            for (int i = 0; i < opciones.length; i++) {
-                opciones[i] = (i + 1) + ". " + disponibles.get(i).getNombre()
-                        + " (Costo: " + disponibles.get(i).getCosto() + ")";
-            }
-            int eleccion = JOptionPane.showOptionDialog(this,
-                    "¿Qué ataque deseas usar con " + juego.getJugadorActual().getPokemonActivo().getNombreCarta() + "?",
-                    "Elegir Ataque", JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE,
-                    null, opciones, opciones[0]);
-            if (eleccion == JOptionPane.CLOSED_OPTION) {
-                return;
-            }
-            indiceAtaque = eleccion;
-        }
-
-        Resultado r = juego.atacar(indiceAtaque);
-        if (!r.isExito()) {
-            avisar(r.getMensaje());
-            return;
-        }
-        registrar(r.getMensaje());
-        actualizarTablero();
-
-        if (juego.isTerminada()) {
-            mostrarFinDePartida();
-            return;
-        }
-        if (juego.rivalDebeReemplazarActivo()) {
-            Jugador rival = juego.getJugadorRival();
-            List<Pokemon> banco = pokemonDelBanco(rival);
-            Pokemon nuevoActivo = elegirPokemon(rival,
-                    rival.getNombre() + ", elige tu nuevo Pokémon Activo del banco:",
-                    "Reemplazar Pokémon Activo", banco, p -> "");
-            if (nuevoActivo == null) {
-                nuevoActivo = banco.get(0);
-            }
-            Resultado reemplazo = juego.reemplazarActivoRival(Juego.posicionEn(rival, nuevoActivo));
-            registrar(reemplazo.getMensaje());
-            actualizarTablero();
-        }
+        controlador.procesarAccion(Accion.ATACAR);
     }
 
     private void accionPasarTurno() {
         controlador.procesarAccion(Accion.PASAR_TURNO);
-    }
-
-    private void mostrarFinDePartida() {
-        anunciarGanador(juego.getGanador(), juego.getMotivoFin());
     }
 }
