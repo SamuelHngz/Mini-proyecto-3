@@ -1,7 +1,5 @@
 package modelo;
 import java.util.ArrayList;
-
-import modelo.Carta;
 import modelo.pokemones.Pokemon;
 
 
@@ -15,7 +13,6 @@ public class Jugador {
     private TipoElementos tipoEnergia;
 
     private int energy;
-    //private Carta cartaEntrenador
     private Pokemon Banco[] = new Pokemon[2];
     public Jugador(String nombre, int puntos, ArrayList<Carta> mazo, ArrayList<Carta> mano, int energy) {
         this.nombre = nombre;

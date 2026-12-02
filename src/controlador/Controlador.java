@@ -33,7 +33,7 @@ public class Controlador {
         return CreadorMazosPDefecto.describirTodos();
     }
 
-    public boolean iniciarPartida(String nombre1, String mazo1, String nombre2, String mazo2) {
+public boolean iniciarPartida(String nombre1, String mazo1, String nombre2, String mazo2) {
         if (nombre1 == null || nombre1.isEmpty() || nombre2 == null || nombre2.isEmpty()) {
             vista.mostrarError("Los dos entrenadores necesitan un nombre.");
             return false;

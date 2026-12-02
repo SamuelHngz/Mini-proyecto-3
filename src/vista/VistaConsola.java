@@ -156,17 +156,28 @@ public class VistaConsola implements VistaJuego {
         return op - 1;
     }
 
-    private int leerEntero(String prompt, int min, int max) {
+private int leerEntero(String prompt, int min, int max) {
         while (true) {
             System.out.print(prompt);
-            try {
-                int val = Integer.parseInt(sc.nextLine());
+            String entrada = sc.nextLine();
+            if (esNumeroValido(entrada)) {
+                int val = Integer.parseInt(entrada);
                 if (val >= min && val <= max) {
                     return val;
                 }
-            } catch (NumberFormatException ignored) {
             }
             System.out.println("Ingresa un número válido entre " + min + " y " + max + ".");
         }
     }
-}
+
+    private boolean esNumeroValido(String texto) {
+        if (texto == null || texto.isEmpty() || texto.length() > 9) {
+            return false;
+        }
+        for (int i = 0; i < texto.length(); i++) {
+            if (!Character.isDigit(texto.charAt(i))) {
+                return false;
+            }
+        }
+        return true;
+    }}
