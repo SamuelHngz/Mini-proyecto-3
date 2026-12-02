@@ -38,21 +38,17 @@ public boolean iniciarPartida(String nombre1, String mazo1, String nombre2, Stri
             vista.mostrarError("Los dos entrenadores necesitan un nombre.");
             return false;
         }
-<<<<<<< Updated upstream
-        juego = new Juego(
-            Juego.crearJugador(mazo1, nombre1),
-            Juego.crearJugador(mazo2, nombre2)
-        );
-=======
-        Jugador jugador1 = Juego.crearJugador(mazo1, nombre1);
-        Jugador jugador2 = Juego.crearJugador(mazo2, nombre2);
-        if (jugador1 == null || jugador2 == null) {
-            vista.mostrarError("El mazo seleccionado no es válido.");
+        Jugador jugador1;
+        Jugador jugador2;
+        try {
+            jugador1 = Juego.crearJugador(mazo1, nombre1);
+            jugador2 = Juego.crearJugador(mazo2, nombre2);
+        } catch (IllegalArgumentException e) {
+            vista.mostrarError(e.getMessage());
             return false;
         }
         juego = new Juego(jugador1, jugador2);
-
->>>>>>> Stashed changes
+        
         vista.comenzarPartida(juego);
         return true;
     }
