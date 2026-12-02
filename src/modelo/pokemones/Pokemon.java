@@ -8,7 +8,7 @@ import modelo.TipoCarta;
 import modelo.TipoElementos;
 
 public abstract class Pokemon extends Carta{
-//constructor
+
     public Pokemon(String nombre, TipoCarta tipoCarta, TipoElementos tipo, int ps, boolean isEX, boolean isActive, boolean isEvo) 
     {
     super(nombre, tipoCarta);{
@@ -22,8 +22,6 @@ public abstract class Pokemon extends Carta{
     }
 }
 
-
-//atributo
     protected int danioAcumulado = 0;
     protected boolean isEvo;
     protected  TipoElementos tipo;
@@ -64,7 +62,6 @@ public abstract class Pokemon extends Carta{
         this.isActive = isActive;
     }
 
-    //set y get
     public TipoElementos getTipoP() {
         return tipo;
     }
@@ -101,8 +98,6 @@ public abstract class Pokemon extends Carta{
         this.isEX = isEX;
     }
 
-//--------
-//metodo abstrato
 
     public void atacar(int indice, Pokemon objetivo) {
         Ataque ataque = ataques.get(indice);
@@ -117,9 +112,7 @@ public abstract class Pokemon extends Carta{
         } 
     }
 
-//METODO RETIRADA
-    
-    // Costo efectivo de retirada (ya con el descuento de Turbo Velocidad)
+
     public int getCostoRetirada(){
         return Math.max(0, this.turboVelocidadUsada ? costoRetirada - 1 : costoRetirada);
     }
