@@ -483,7 +483,7 @@ public class Juego {
         return num;
     }
 
-    public static Jugador crearJugador(String nombreMazo, String nombre) {
+public static Jugador crearJugador(String nombreMazo, String nombre) {
         ArrayList<Carta> mazo;
         TipoElementos tipoEnergia;
         switch (nombreMazo) {
@@ -500,8 +500,15 @@ public class Juego {
                 tipoEnergia = TipoElementos.ELECTRICO;
                 break;
             default:
-                throw new IllegalArgumentException("Mazo desconocido: " + nombreMazo);
+                return null;
         }
+<<<<<<< Updated upstream
+=======
+        Resultado valido = validarMazo(mazo);
+        if (!valido.isExito()) {
+            return null;
+        }
+>>>>>>> Stashed changes
         ArrayList<Carta> mano = CrearManoInicial(mazo);
         Jugador jugador = new Jugador(nombre, 0, mazo, mano, 0);
         jugador.setTipoEnergia(tipoEnergia);
