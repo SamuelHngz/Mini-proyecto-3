@@ -505,10 +505,39 @@ public class Juego {
             default:
                 throw new IllegalArgumentException("Mazo desconocido: " + nombreMazo);
         }
+        Resultado valido = validarMazo(mazo);
+        if (!valido.isExito()) {
+            throw new IllegalArgumentException("Mazo inválido: " + valido.getMensaje());
+        }
         ArrayList<Carta> mano = CrearManoInicial(mazo);
         Jugador jugador = new Jugador(nombre, 0, mazo, mano, 0);
         jugador.setTipoEnergia(tipoEnergia);
         return jugador;
+    }
+
+        public static Resultado validarMazo(ArrayList<Carta> mazo) {
+        if (mazo.size() != 20) {
+            return Resultado.error("El mazo debe tener exactamente 20 cartas (tiene " + mazo.size() + ").");
+        }
+        int basicos = 0;
+        for (Carta carta : mazo) {
+            int copias = 0;
+            for (Carta otra : mazo) {
+                if (otra.getNombreCarta().equals(carta.getNombreCarta())) {
+                    copias++;
+                }
+            }
+            if (copias > 2) {
+                return Resultado.error("El mazo tiene más de 2 copias de " + carta.getNombreCarta() + ".");
+            }
+            if (carta.getTipoCarta() == TipoCarta.POKEMON && !(carta instanceof PokemonEvo)) {
+                basicos++;
+            }
+        }
+        if (basicos < 6) {
+            return Resultado.error("El mazo debe tener al menos 6 Pokémon básicos (tiene " + basicos + ").");
+        }
+        return Resultado.ok("");
     }
 
     public static ArrayList<Carta> CrearManoInicial(ArrayList<Carta> mazo) {

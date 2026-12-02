@@ -38,10 +38,17 @@ public class Controlador {
             vista.mostrarError("Los dos entrenadores necesitan un nombre.");
             return false;
         }
-        juego = new Juego(
-            Juego.crearJugador(mazo1, nombre1),
-            Juego.crearJugador(mazo2, nombre2)
-        );
+        Jugador jugador1;
+        Jugador jugador2;
+        try {
+            jugador1 = Juego.crearJugador(mazo1, nombre1);
+            jugador2 = Juego.crearJugador(mazo2, nombre2);
+        } catch (IllegalArgumentException e) {
+            vista.mostrarError(e.getMessage());
+            return false;
+        }
+        juego = new Juego(jugador1, jugador2);
+        
         vista.comenzarPartida(juego);
         return true;
     }
