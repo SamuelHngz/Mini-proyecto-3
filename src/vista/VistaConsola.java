@@ -75,10 +75,12 @@ public class VistaConsola implements VistaJuego {
 
         System.out.println("\n==========================================");
         System.out.println("TURNO " + juego.getTurnoNumero() + " | JUEGA: " + actual.getNombre().toUpperCase());
-        System.out.println("Puntos -> " + actual.getNombre() + ": " + actual.getPuntos()
-                + " | " + rival.getNombre() + ": " + rival.getPuntos());
+        System.out.println("Puntos -> " + actual.getNombre() + ": " + actual.getPuntos() + "/" + Juego.PUNTOS_VICTORIA
+                + " | " + rival.getNombre() + ": " + rival.getPuntos() + "/" + Juego.PUNTOS_VICTORIA);
         System.out.println("------------------------------------------");
         System.out.println("RIVAL Activo: " + resumenPokemon(rival.getPokemonActivo()));
+        System.out.println("RIVAL Banco:  [1] " + resumenPokemon(rival.getBanco()[0])
+                + " | [2] " + resumenPokemon(rival.getBanco()[1]));
         System.out.println("TU Activo:    " + resumenPokemon(actual.getPokemonActivo()));
         System.out.println("TU Banco:     [1] " + resumenPokemon(actual.getBanco()[0])
                 + " | [2] " + resumenPokemon(actual.getBanco()[1]));
@@ -150,8 +152,7 @@ public class VistaConsola implements VistaJuego {
         System.out.println("Elige ataque para " + atacante.getNombreCarta() + " (0 para cancelar):");
         for (int i = 0; i < ataques.size(); i++) {
             System.out.println("  " + (i + 1) + ". " + ataques.get(i).getNombre()
-                    + " (Costo: " + ataques.get(i).getCosto() + ")");
-        }
+            + " (Costo: " + ataques.get(i).getCosto() + ", Daño: " + ataques.get(i).getDanio() + ")");        }
         int op = leerEntero("Opción: ", 0, ataques.size());
         return op - 1;
     }
