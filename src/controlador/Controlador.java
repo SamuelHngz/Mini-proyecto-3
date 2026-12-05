@@ -34,25 +34,34 @@ public class Controlador {
     }
 
 public boolean iniciarPartida(String nombre1, String mazo1, String nombre2, String mazo2) {
-        if (nombre1 == null || nombre1.isEmpty() || nombre2 == null || nombre2.isEmpty()) {
+        if (nombreVacio(nombre1) || nombreVacio(nombre2)) {
             vista.mostrarError("Los dos entrenadores necesitan un nombre.");
             return false;
         }
-        Jugador jugador1;
-        Jugador jugador2;
-        try {
-            jugador1 = Juego.crearJugador(mazo1, nombre1);
-            jugador2 = Juego.crearJugador(mazo2, nombre2);
-        } catch (IllegalArgumentException e) {
-            vista.mostrarError(e.getMessage());
+        Resultado valido1 = Juego.validarMazo(CreadorMazosPDefecto.obtenerMazo(mazo1));
+        Resultado valido2 = Juego.validarMazo(CreadorMazosPDefecto.obtenerMazo(mazo2));
+        if (!valido1.isExito() || !valido2.isExito()) {
+            vista.mostrarError(!valido1.isExito() ? valido1.getMensaje() : valido2.getMensaje());
             return false;
         }
-        juego = new Juego(jugador1, jugador2);
+        juego = new Juego(Juego.crearJugador(mazo1, nombre1), Juego.crearJugador(mazo2, nombre2));
         
         vista.comenzarPartida(juego);
         return true;
     }
 
+        private boolean nombreVacio(String nombre) {
+        if (nombre == null) {
+            return true;
+        }
+        for (int i = 0; i < nombre.length(); i++) {
+            if (nombre.charAt(i) != ' ') {
+                return false;
+            }
+        }
+        return true;
+    }
+    
     public void procesarAccion(Accion accion) {
         Resultado r = switch (accion) {
             case ADJUNTAR_ENERGIA -> ejecutarAdjuntarEnergia();

@@ -167,8 +167,8 @@ public class VentanaInicioPokemon extends JFrame {
         });
 
         btnIniciar.addActionListener(e -> {
-            String nombre1 = jugador1.getText().trim();
-            String nombre2 = jugador2.getText().trim();
+            String nombre1 = jugador1.getText();
+            String nombre2 = jugador2.getText();
             String nombreMazo1 = (String) mazoJugador1.getSelectedItem();
             String nombreMazo2 = (String) mazoJugador2.getSelectedItem();
 

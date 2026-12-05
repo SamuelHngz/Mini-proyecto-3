@@ -505,10 +505,7 @@ public static Jugador crearJugador(String nombreMazo, String nombre) {
             default:
                 return null;
         }
-        Resultado valido = validarMazo(mazo);
-        if (!valido.isExito()) {
-            throw new IllegalArgumentException("Mazo inválido: " + valido.getMensaje());
-        }
+        
         ArrayList<Carta> mano = CrearManoInicial(mazo);
         Jugador jugador = new Jugador(nombre, 0, mazo, mano, 0);
         jugador.setTipoEnergia(tipoEnergia);
