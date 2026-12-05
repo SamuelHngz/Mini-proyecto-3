@@ -291,29 +291,39 @@ public class Juego {
     }
 
     public Resultado atacar(int indiceAtaque) {
-        Resultado v = verificarAtaque();
-        if (!v.isExito()) {
-            return v;
-        }
-        if (indiceAtaque < 0 || indiceAtaque >= ataquesDisponibles().size()) {
-            return Resultado.error("Ese ataque no está disponible.");
-        }
-        Pokemon pokemonAtacante = jugadorActual.getPokemonActivo();
-        Pokemon pokemonDefensor = jugadorRival.getPokemonActivo();
-        Ataque ataque = pokemonAtacante.getAtaques().get(indiceAtaque);
-
-        pokemonAtacante.atacar(indiceAtaque, pokemonDefensor);
-        yaAtacoEsteTurno = true;
-
-        String mensaje = pokemonAtacante.getNombreCarta() + " usó " + ataque.getNombre()
-                + " contra " + pokemonDefensor.getNombreCarta() + ".";
-
-        if (pokemonDefensor.getPs() <= 0) {
-            mensaje += VerificarPuntos(jugadorActual, jugadorRival);
-            VerificarGanador(jugadorActual, jugadorRival);
-        }
-        return Resultado.ok(mensaje);
+    Resultado v = verificarAtaque();
+    if (!v.isExito()) {
+        return v;
     }
+    if (indiceAtaque < 0 || indiceAtaque >= ataquesDisponibles().size()) {
+        return Resultado.error("Ese ataque no está disponible.");
+    }
+    Pokemon pokemonAtacante = jugadorActual.getPokemonActivo();
+    Pokemon pokemonDefensor = jugadorRival.getPokemonActivo();
+    Ataque ataque = pokemonAtacante.getAtaques().get(indiceAtaque);
+    int psAntes = pokemonDefensor.getPs();
+
+    pokemonAtacante.atacar(indiceAtaque, pokemonDefensor);
+    yaAtacoEsteTurno = true;
+
+    int danio = psAntes - pokemonDefensor.getPs();
+    int bono = danio - ataque.getDanio();
+
+    String mensaje = pokemonAtacante.getNombreCarta() + " usó " + ataque.getNombre()
+            + " contra " + pokemonDefensor.getNombreCarta() + " e hizo " + danio + " de daño";
+    if (bono > 0) {
+        mensaje += " (+" + bono + " por debilidad)";
+    }
+    mensaje += ".";
+
+    if (pokemonDefensor.getPs() > 0) {
+        mensaje += " A " + pokemonDefensor.getNombreCarta() + " le quedan " + pokemonDefensor.getPs() + " PS.";
+    } else {
+        mensaje += VerificarPuntos(jugadorActual, jugadorRival);
+        VerificarGanador(jugadorActual, jugadorRival);
+    }
+    return Resultado.ok(mensaje);
+}
 
     private String VerificarPuntos(Jugador atacante, Jugador defensor) {
         Pokemon pokemonDefensor = defensor.getPokemonActivo();
