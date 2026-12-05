@@ -501,8 +501,8 @@ public class VistaGUI extends JFrame implements VistaJuego {
         puntosActual.setText(actual.getNombre() + " " + actual.getPuntos() + "/" + Juego.PUNTOS_VICTORIA);
         puntosRival.setText(rival.getNombre() + " " + rival.getPuntos() + "/" + Juego.PUNTOS_VICTORIA);
 
-        mostrarActivo(activoActual, psActivoActual, energiaActivoActual, actual.getPokemonActivo());
-        mostrarActivo(activoRival, psActivoRival, energiaActivoRival, rival.getPokemonActivo());
+        mostrarActivo(activoActual, psActivoActual, energiaActivoActual, barPsActivoActual, actual.getPokemonActivo());
+        mostrarActivo(activoRival, psActivoRival, energiaActivoRival, barPsActivoRival, rival.getPokemonActivo());
 
         mostrarEspacioBanco(banco1Actual, actual.getBanco()[0], "BANCO 1");
         mostrarEspacioBanco(banco2Actual, actual.getBanco()[1], "BANCO 2");
@@ -512,15 +512,18 @@ public class VistaGUI extends JFrame implements VistaJuego {
         cargarMano();
     }
 
-    private void mostrarActivo(JLabel imagen, JLabel ps, JLabel energia, Pokemon activo) {
+    private void mostrarActivo(JLabel imagen, JLabel ps, JLabel energia, JProgressBar barPs, Pokemon activo) {
         if (activo != null) {
             mostrarImagen(imagen, nombreArchivo(activo.getNombreCarta()), 140, 190);
             ps.setText("PS " + activo.getPs());
+            barPs.setMaximum(activo.getPs() + activo.getDanioAcumulado());
+            barPs.setValue(activo.getPs());
             energia.setText("ENERGIA: " + activo.getEnergiaAcumulada());
         } else {
             imagen.setIcon(null);
             imagen.setText("SIN ACTIVO");
             ps.setText("PS 0");
+            barPs.setValue(0);
             energia.setText("ENERGIA: 0");
         }
     }
